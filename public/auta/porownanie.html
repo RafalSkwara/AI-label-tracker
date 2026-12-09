@@ -92,7 +92,8 @@ td.tx{text-align:left}
       <select id="align"><option value="front">Do przedniego zderzaka</option><option value="rear">Do tylnego zderzaka</option><option value="mid">Środek długości</option><option value="fa">Oś przednia</option><option value="ra">Oś tylna</option></select>
     </div>
     <div class="box"><h3>Na scenie</h3>
-      <label class="f" for="look" style="margin-top:0">Wygląd brył</label><select id="look"><option value="solid">Pełny kolor</option><option value="ghost">Półprzezroczyste z konturami</option></select>
+      <label class="f" for="model" style="margin-top:0">Model</label><select id="model"><option value="real">Realistyczny (C5, Sportage, Tucson)</option><option value="box">Bryła uproszczona</option></select>
+      <label class="f" for="look">Wygląd</label><select id="look"><option value="solid">Pełny kolor</option><option value="ghost">Półprzezroczyste</option></select>
       <label class="tog"><input type="checkbox" id="logo" checked> Logo producenta</label>
       <label class="tog"><input type="checkbox" id="person" checked> Człowiek 180 cm</label>
       <label class="tog"><input type="checkbox" id="garage"> Garaż (wymiary niżej)</label>
@@ -133,10 +134,12 @@ td.tx{text-align:left}
   </div>
 </div></section>
 
-<footer class="band" style="padding-top:0"><div class="wrap"><p class="note">Źródła wymiarów i osiągów: auto-data.net (C5 2.0 HDi 163 AT), parkers.co.uk i autokatalog.pl (Sportage PHEV), whatcar.com (Tucson PHEV N Line 4WD), ultimatespecs.com i drivingelectric.com (DS 7 E-Tense 4x4 300). Wartości z „≈” to szacunki. Wyposażenie zależy od pakietów: sprawdzać po VIN.</p></div></footer>
+<footer class="band" style="padding-top:0"><div class="wrap"><p class="note">Źródła wymiarów i osiągów: auto-data.net (C5 2.0 HDi 163 AT), parkers.co.uk i autokatalog.pl (Sportage PHEV), whatcar.com (Tucson PHEV N Line 4WD), ultimatespecs.com i drivingelectric.com (DS 7 E-Tense 4x4 300). Wartości z „≈” to szacunki. Wyposażenie zależy od pakietów: sprawdzać po VIN.</p><p class="note">Modele 3D (zmniejszone, bez wnętrz, przeskalowane do wymiarów z tabel): „Citroen C5 Sedan And Estate” – Nieve5677, <a href="https://sketchfab.com/3d-models/citroen-c5-sedan-and-estate-110ee3ff6f3b487fba5b24e323bb53fd">Sketchfab</a>, CC BY 4.0 · „2023 Kia Sportage GT-Line” – Ddiaz Design, <a href="https://sketchfab.com/3d-models/2023-kia-sportage-gt-line-b89d15a4b99349d78c06dcc38e79fd60">Sketchfab</a>, CC BY-NC-SA 4.0 · „2025 Hyundai Tucson Plug-In Hybrid” – 007, <a href="https://sketchfab.com/3d-models/2025-hyundai-tucson-plug-in-hybrid-d475600c7ede4ff1ad2c2e7315c869b8">Sketchfab</a>, CC BY 4.0 (wersja po liftingu; N Line 2022 ma inne światła). DS 7: bryła uproszczona. Logo: Simple Icons (CC0), znaki towarowe producentów.</p></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
 <script>
 {
 const CARS=[
@@ -187,7 +190,7 @@ const TABLES={
 };
 const $=s=>document.querySelector(s);
 const store=(()=>{try{return JSON.parse(localStorage.getItem('cmp3d')||'{}')}catch(e){return{}}})();
-const st=Object.assign({on:{c5:true,sp:true,tu:true,ds:false},view:'side',layout:'over',align:'front',ghost:false,logo:true,person:true,garage:false,tab:'dim'},store);
+const st=Object.assign({on:{c5:true,sp:true,tu:true,ds:false},view:'side',layout:'over',align:'front',ghost:false,real:true,logo:true,person:true,garage:false,tab:'dim'},store);
 const save=()=>{try{localStorage.setItem('cmp3d',JSON.stringify(st))}catch(e){}};
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const col=c=>c.col[isDark()?1:0];
@@ -199,7 +202,7 @@ $('#cars').innerHTML=CARS.map((c,i)=>`<label class="car"><input type="checkbox" 
 const VIEWS=[['free','3D'],['side','Bok'],['front','Przód'],['rear','Tył'],['top','Góra'],['none','Tylko tabele']];
 $('#views').innerHTML=VIEWS.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join('');
 $('#tabs').innerHTML=Object.entries(TABLES).map(([k,t])=>`<button type="button" data-t="${k}">${t.t}</button>`).join('');
-$('#layout').value=st.layout;$('#align').value=st.align;$('#look').value=st.ghost?'ghost':'solid';$('#logo').checked=st.logo;$('#person').checked=st.person;$('#garage').checked=st.garage;
+$('#layout').value=st.layout;$('#align').value=st.align;$('#look').value=st.ghost?'ghost':'solid';$('#model').value=st.real?'real':'box';$('#logo').checked=st.logo;$('#person').checked=st.person;$('#garage').checked=st.garage;
 
 function renderTable(){
   const t=TABLES[st.tab],cs=vis(),idx=cs.map(c=>CARS.indexOf(c));
@@ -238,7 +241,7 @@ function renderCost(){
 function renderAll(){setVars();renderTable();renderBoot();renderPrice();renderGarage();renderCost();
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.view));
   $('#stage').style.display=st.view==='none'?'none':'';
-  $('#hint').textContent=st.view==='free'?'Przeciągnij, aby obracać · kółko: zoom':'Rzut prostokątny · kratka = 0,5 m';
+  $('#hint').textContent=st.view==='free'?'Przeciągnij, aby obracać · kółko: zoom':'Rzut prostokątny · kratka = 0,5 m';if(three)three.hint();
   if(three){three.rebuild();three.frame()}save()}
 
 let three=null;
@@ -380,16 +383,35 @@ function initThree(){
     const leg=new T.CylinderGeometry(0.07,0.06,0.86,12);[-0.1,0.1].forEach(z=>{const l=new T.Mesh(leg,m);l.position.set(0,0.43,z);g.add(l)});
     const tor=new T.Mesh(new T.CylinderGeometry(0.19,0.15,0.62,14),m);tor.position.y=1.17;g.add(tor);
     const hd=new T.Mesh(new T.SphereGeometry(0.11,16,12),m);hd.position.y=1.69;g.add(hd);return g}
+  /* realistic models: glTF (meshopt), front at +z in the file; turned to the page's axes (front at x=0, rear at +x, y up) and scaled to the real length */
+  const MODELS={c5:{u:'models/c5.glb',paint:/^carpaint/},sp:{u:'models/sportage.glb',paint:/^CarPaint$/},tu:{u:'models/tucson.glb',paint:/1402060001/}};
+  const tpl={},loading={};let loadErr='';
+  function loadModel(c){const M=MODELS[c.id];if(!M||tpl[c.id]||loading[c.id]||!T.GLTFLoader)return;loading[c.id]=1;hint();
+    const ld=new T.GLTFLoader();if(window.MeshoptDecoder)ld.setMeshoptDecoder(MeshoptDecoder);
+    ld.load(M.u,gl=>{const o=gl.scene;o.rotation.y=-Math.PI/2;const w=new T.Group();w.add(o);w.updateMatrixWorld(true);
+      let bb=new T.Box3().setFromObject(w);const s=c.L/(bb.max.x-bb.min.x);o.scale.setScalar(s);w.updateMatrixWorld(true);bb=new T.Box3().setFromObject(w);
+      o.position.set(-bb.min.x,-bb.min.y,-(bb.min.z+bb.max.z)/2);
+      const paint=[];o.traverse(m=>{if(m.isMesh){m.userData.keep=1;m.frustumCulled=true;if(M.paint.test(m.material.name)&&!paint.includes(m.material))paint.push(m.material)}});
+      tpl[c.id]={g:w,paint,h:bb.max.y-bb.min.y};delete loading[c.id];if(three){rebuild();frame()}},undefined,
+      e=>{delete loading[c.id];tpl[c.id]=null;loadErr='Nie udało się wczytać modelu: '+c.name;hint()})}
+  function hint(){const n=Object.keys(loading).length;$('#hint').textContent=n?'Wczytywanie modeli 3D…':loadErr||(st.view==='free'?'Przeciągnij, aby obracać · kółko: zoom':'Rzut prostokątny · kratka = 0,5 m')}
+  function realCar(c,ghost){const t=tpl[c.id],color=new T.Color(col(c));
+    t.paint.forEach(m=>{m.color.copy(color);m.metalness=Math.max(m.metalness,0.35);m.roughness=Math.min(m.roughness,0.45)});
+    const g=t.g.clone(true);
+    if(ghost){const gm=new T.MeshBasicMaterial({color,transparent:true,opacity:0.16,depthWrite:false,side:T.DoubleSide});g.traverse(m=>{if(m.isMesh)m.material=gm})}
+    if(st.logo){const sz=Math.min(0.9,c.W*0.45),m=new T.Mesh(new T.PlaneGeometry(sz,sz),logoMat(c.id));m.position.set((c.xa+c.xb)/2,t.h+0.02,0);m.up.set(0,0,-1);m.lookAt(m.position.clone().add(new T.Vector3(0,1,0)));g.add(m)}
+    return g}
   function rebuild(){
-    world.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(world);world=new T.Group();scene.add(world);
+    world.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose()});scene.remove(world);world=new T.Group();scene.add(world);
     const cs=vis(),row=st.layout==='row';let off=0;
-    cs.forEach(c=>{const m=car(c,st.ghost);let x=0;
+    cs.forEach(c=>{const useReal=st.real&&MODELS[c.id]&&tpl[c.id];if(st.real&&MODELS[c.id]&&tpl[c.id]===undefined)loadModel(c);
+      const m=useReal?realCar(c,st.ghost):car(c,st.ghost);m.userData.car=1;let x=0;
       if(!row||st.view==='side'){x={front:0,rear:-c.L,mid:-c.L/2,fa:-c.fo,ra:-(c.fo+c.wb)}[row?'front':st.align];}
       if(row&&st.view==='side'){m.position.x=off;off+=c.L+0.8}else if(row){m.position.set(x,0,off);off-=c.W+0.7}else m.position.x=x;
       world.add(m)});
     if(row&&cs.length){const bb=new T.Box3().setFromObject(world),ctr=bb.getCenter(new T.Vector3());world.children.forEach(m=>{if(st.view==='side')m.position.x-=ctr.x;else m.position.z-=ctr.z})}
     if(st.person&&cs.length){const bb=new T.Box3().setFromObject(world),p=person();p.position.set(bb.min.x-0.7,0,st.view==='side'?0:bb.max.z-0.4);world.add(p)}
-    if(st.garage&&cs.length){const bb=new T.Box3();world.children.forEach(o=>{if(o.type==='Group'&&o.children.length>6)bb.expandByObject(o)});
+    if(st.garage&&cs.length){const bb=new T.Box3();world.children.forEach(o=>{if(o.userData.car)bb.expandByObject(o)});
       const gL=num('#gL'),gW=num('#gW'),dW=num('#dW'),dH=num('#dH'),gH=Math.max(dH+0.25,2.3),cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
       const lm=new T.LineBasicMaterial({color:isDark()?0xf3e9e4:0x1a1817});
       const box=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(gL,gH,gW)),lm);box.position.set(cx,gH/2,cz);world.add(box);
@@ -414,13 +436,14 @@ function initThree(){
   makeGrids();
   const ro=new ResizeObserver(()=>frame());ro.observe(stage);
   ren.setAnimationLoop(()=>{if(cam===persp&&ctl)ctl.update();ren.render(scene,cam)});
-  three={rebuild,frame,theme(){makeGrids();rebuild();frame()}};
+  three={rebuild,frame,hint,theme(){makeGrids();rebuild();frame()}};
 }
 
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id&&t.id.startsWith('on-')){st.on[t.id.slice(3)]=t.checked;renderAll()}
   else if(t.id==='layout'||t.id==='align'){st[t.id]=t.value;renderAll()}
   else if(t.id==='look'){st.ghost=t.value==='ghost';renderAll()}
+  else if(t.id==='model'){st.real=t.value==='real';renderAll()}
   else if(['logo','person','garage'].includes(t.id)){st[t.id]=t.checked;renderAll()}});
 document.addEventListener('input',e=>{const id=e.target.id;if(['gL','gW','dW','dH'].includes(id)){renderGarage();if(three&&st.garage)three.frame()}if(['km','ev','pb','on','kwh'].includes(id))renderCost();if(id==='bud')renderPrice()});
 $('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.view=b.dataset.v;renderAll()}});
