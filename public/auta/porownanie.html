@@ -279,8 +279,18 @@ function initThree(){
     scene.background=new T.Color(st.bg==='park'?Lg.bg:emb?0x151b24:d?0x261c18:0xfff4f0)}
   /* parking: asphalt and white stall lines (2.5 m x 5 m); cars sit with the front bumper 0.15 m behind the front line */
   const STALL_W=2.5,STALL_L=5.0,FRONT=-0.15;
+  /* procedural asphalt: grey base, dark and light aggregate speckles, faint stains; one 512 px tile per 2 m */
+  let aspM=null;
+  function asphaltMat(){if(aspM)return aspM;const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d'),im=x.createImageData(N,N),d=im.data;
+    let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    for(let i=0;i<N*N;i++){let v=50+rnd()*16;const r=rnd();if(r<0.06)v-=22+rnd()*12;else if(r<0.09)v+=30+rnd()*30;d[i*4]=v;d[i*4+1]=v;d[i*4+2]=v+2;d[i*4+3]=255}
+    x.putImageData(im,0,0);
+    for(let k=0;k<26;k++){const cx=rnd()*N,cy=rnd()*N,rr=20+rnd()*70,g=x.createRadialGradient(cx,cy,0,cx,cy,rr);g.addColorStop(0,'rgba(20,20,22,'+(0.08+rnd()*0.12)+')');g.addColorStop(1,'rgba(20,20,22,0)');x.fillStyle=g;x.fillRect(0,0,N,N)}
+    const t=new T.CanvasTexture(cv);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(200,200);t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());
+    const b=t.clone();b.needsUpdate=true;
+    return aspM=new T.MeshStandardMaterial({map:t,bumpMap:b,bumpScale:0.02,roughness:0.97,metalness:0})}
   function makePark(centers,fx){park.position.x=fx;park.clear();if(st.bg!=='park')return;
-    const asp=new T.Mesh(new T.PlaneGeometry(400,400),new T.MeshStandardMaterial({color:0x3b3d40,roughness:0.95,metalness:0}));asp.rotation.x=-Math.PI/2;asp.position.set(2.5,-0.002,0);asp.userData.keep=1;park.add(asp);
+    const asp=new T.Mesh(new T.PlaneGeometry(400,400),asphaltMat());asp.rotation.x=-Math.PI/2;asp.position.set(2.5,-0.002,0);asp.userData.keep=1;park.add(asp);
     const lm=new T.MeshStandardMaterial({color:0xf2f2ee,roughness:0.6,emissive:0x222222}),line=(x0,x1,z0,z1)=>{const g=new T.Mesh(new T.BoxGeometry(Math.max(0.12,x1-x0),0.006,Math.max(0.12,z1-z0)),lm);g.position.set((x0+x1)/2,0.003,(z0+z1)/2);park.add(g)};
     const zs=centers.length?centers:[0],lo=Math.min(...zs)-STALL_W*2,hi=Math.max(...zs)+STALL_W*2,n=Math.round((hi-lo)/STALL_W);
     for(let i=0;i<n;i++){const z=lo+STALL_W/2+i*STALL_W;line(FRONT,FRONT+STALL_L,z-0.06,z+0.06)}
