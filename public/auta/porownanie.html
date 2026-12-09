@@ -41,6 +41,9 @@ h2{font-weight:800;font-size:22px;line-height:1.15;letter-spacing:-.01em;margin:
 .sw{width:14px;height:14px;border-radius:3px;flex:none}
 .car b{font-weight:600}
 .car small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+.paint{display:flex;align-items:center;gap:8px;margin:0 0 8px 30px}
+.paint select{flex:1;min-width:0;min-height:36px;font-size:13px}
+.paint .sw{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(127,127,127,.5)}
 label.f{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
 select,input[type=number]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:4px}
 .tog{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
@@ -134,7 +137,7 @@ td.tx{text-align:left}
   </div>
 </div></section>
 
-<footer class="band" style="padding-top:0"><div class="wrap"><p class="note">Źródła wymiarów i osiągów: auto-data.net (C5 2.0 HDi 163 AT), parkers.co.uk i autokatalog.pl (Sportage PHEV), whatcar.com (Tucson PHEV N Line 4WD), ultimatespecs.com i drivingelectric.com (DS 7 E-Tense 4x4 300). Wartości z „≈” to szacunki. Wyposażenie zależy od pakietów: sprawdzać po VIN.</p><p class="note">Modele 3D (zmniejszone, bez wnętrz, przeskalowane do wymiarów z tabel): „Citroen C5 Sedan And Estate” – Nieve5677, <a href="https://sketchfab.com/3d-models/citroen-c5-sedan-and-estate-110ee3ff6f3b487fba5b24e323bb53fd">Sketchfab</a>, CC BY 4.0 · „2023 Kia Sportage GT-Line” – Ddiaz Design, <a href="https://sketchfab.com/3d-models/2023-kia-sportage-gt-line-b89d15a4b99349d78c06dcc38e79fd60">Sketchfab</a>, CC BY-NC-SA 4.0 · „2025 Hyundai Tucson Plug-In Hybrid” – 007, <a href="https://sketchfab.com/3d-models/2025-hyundai-tucson-plug-in-hybrid-d475600c7ede4ff1ad2c2e7315c869b8">Sketchfab</a>, CC BY 4.0 (wersja po liftingu; N Line 2022 ma inne światła). DS 7: bryła uproszczona. Logo: Simple Icons (CC0), znaki towarowe producentów.</p></div></footer>
+<footer class="band" style="padding-top:0"><div class="wrap"><p class="note">Źródła wymiarów i osiągów: auto-data.net (C5 2.0 HDi 163 AT), parkers.co.uk i autokatalog.pl (Sportage PHEV), whatcar.com (Tucson PHEV N Line 4WD), ultimatespecs.com i drivingelectric.com (DS 7 E-Tense 4x4 300). Wartości z „≈” to szacunki. Wyposażenie zależy od pakietów: sprawdzać po VIN.</p><p class="note">Modele 3D (zmniejszone, bez wnętrz, przeskalowane do wymiarów z tabel): „Citroen C5 Sedan And Estate” – Nieve5677, <a href="https://sketchfab.com/3d-models/citroen-c5-sedan-and-estate-110ee3ff6f3b487fba5b24e323bb53fd">Sketchfab</a>, CC BY 4.0 · „2023 Kia Sportage GT-Line” – Ddiaz Design, <a href="https://sketchfab.com/3d-models/2023-kia-sportage-gt-line-b89d15a4b99349d78c06dcc38e79fd60">Sketchfab</a>, CC BY-NC-SA 4.0 · „2025 Hyundai Tucson Plug-In Hybrid” – 007, <a href="https://sketchfab.com/3d-models/2025-hyundai-tucson-plug-in-hybrid-d475600c7ede4ff1ad2c2e7315c869b8">Sketchfab</a>, CC BY 4.0 (wersja po liftingu; N Line 2022 ma inne światła). DS 7: bryła uproszczona. Logo: Simple Icons (CC0), znaki towarowe producentów.</p><p class="note">Lakiery (pojedyncze, bez dachów w kontrastowym kolorze): Sportage wg cennika MY22 dla GT-Line, Tucson wg cennika Hybrid MY23 dla N Line (PHEV 2022 miał zbliżoną paletę), DS 7 Crossback wg katalogu z III 2021, C5 to orientacyjna lista lakierów X7 z lat 2008–2010. Odcienie na ekranie są przybliżone.</p></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -190,15 +193,23 @@ const TABLES={
 };
 const $=s=>document.querySelector(s);
 const store=(()=>{try{return JSON.parse(localStorage.getItem('cmp3d')||'{}')}catch(e){return{}}})();
-const st=Object.assign({on:{c5:true,sp:true,tu:true,ds:false},view:'side',layout:'over',align:'front',ghost:false,real:true,logo:true,person:true,garage:false,tab:'dim'},store);
+const st=Object.assign({on:{c5:true,sp:true,tu:true,ds:false},view:'side',layout:'over',align:'front',ghost:false,real:true,logo:true,person:true,garage:false,tab:'dim',paint:{}},store);
 const save=()=>{try{localStorage.setItem('cmp3d',JSON.stringify(st))}catch(e){}};
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const col=c=>c.col[isDark()?1:0];
+/* factory paints per car (single tone); hex values are approximations for the 3D view */
+const PAINTS={
+  c5:[['Blanc Banquise','#f1f1ef'],['Noir Perla Nera','#121315'],['Gris Aluminium','#b4b7ba'],['Gris Thorium','#7b7d80'],['Gris Fer','#4b4e52'],['Gris Haria','#8e8a83'],['Rouge Lucifer','#8e1515'],['Brun Hickory','#4b3b31']],
+  sp:[['Deluxe White','#f2f2ee'],['Pearl Black','#121315'],['Lunar Silver','#b9bdc1'],['Penta Metal','#5c6167'],['Infra Red','#b3131c'],['Blue Flame','#1f4fa6'],['Orange Fusion','#d2581d'],['Splash Lemon','#d6cf2b'],['Experience Green','#4e5c4b']],
+  tu:[['Serenity White Pearl','#ecece8'],['Phantom Black Pearl','#0f1012'],['Shimmering Silver','#a9adb1'],['Shadow Gray','#8a8f93'],['Dark Knight Gray Pearl','#3b3f44'],['Engine Red','#b4151d'],['Sunset Red Pearl','#7d1a1f']],
+  ds:[['Blanc Banquise','#f3f3f1'],['Blanc Nacré','#ecebe5'],['Cristal Pearl','#ddd7cb'],['Gris Platinium','#a0a4a7'],['Gris Artense','#6b6e71'],['Noir Perla Nera','#111214'],['Bleu Encre','#1f2b3e'],['Or Byzantin','#8a6f4e']]};
+const paintHex=c=>{const i=st.paint&&st.paint[c.id];return i>=0&&PAINTS[c.id]&&PAINTS[c.id][i]?PAINTS[c.id][i][1]:col(c)};
 const fmt=n=>n.toLocaleString('pl-PL');
 const vis=()=>CARS.filter(c=>st.on[c.id]);
 const setVars=()=>CARS.forEach((c,i)=>document.documentElement.style.setProperty('--c'+i,col(c)));
 
-$('#cars').innerHTML=CARS.map((c,i)=>`<label class="car"><input type="checkbox" id="on-${c.id}" ${st.on[c.id]?'checked':''}><span class="sw" style="background:var(--c${i})"></span><span><b>${c.name}</b><small>${c.sub}</small></span></label>`).join('');
+$('#cars').innerHTML=CARS.map((c,i)=>`<label class="car"><input type="checkbox" id="on-${c.id}" ${st.on[c.id]?'checked':''}><span class="sw" style="background:var(--c${i})"></span><span><b>${c.name}</b><small>${c.sub}</small></span></label><div class="paint"><span class="sw" id="psw-${c.id}"></span><select id="paint-${c.id}" aria-label="Lakier: ${c.name}"><option value="-1">Kolor porównania</option>${(PAINTS[c.id]||[]).map((p,j)=>`<option value="${j}">${p[0]}</option>`).join('')}</select></div>`).join('');
+const paintUI=()=>CARS.forEach(c=>{const s=$('#paint-'+c.id);if(!s)return;const i=st.paint[c.id];s.value=String(i>=0?i:-1);$('#psw-'+c.id).style.background=paintHex(c)});
 const VIEWS=[['free','3D'],['side','Bok'],['front','Przód'],['rear','Tył'],['top','Góra'],['none','Tylko tabele']];
 $('#views').innerHTML=VIEWS.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join('');
 $('#tabs').innerHTML=Object.entries(TABLES).map(([k,t])=>`<button type="button" data-t="${k}">${t.t}</button>`).join('');
@@ -238,7 +249,7 @@ function renderCost(){
   $('#cost').innerHTML=cs.map((c,j)=>{const i=CARS.indexOf(c);return `<div class="row"><span>${c.name.split(' ').pop()}</span><div class="bar"><i style="width:${v[j]/mx*100}%;background:var(--c${i})"></i></div><span class="v">${fmt(Math.round(v[j]/100)*100)} zł</span></div>`}).join('');
   $('#cnote').textContent='Założenia: C5 7,5 l ON; Sportage i Tucson 7,0 l lub 20 kWh/100 km; DS 7 7,5 l lub 22 kWh/100 km (z stratami ładowania). Bez kosztu serwisu i OC.';
 }
-function renderAll(){setVars();renderTable();renderBoot();renderPrice();renderGarage();renderCost();
+function renderAll(){setVars();paintUI();renderTable();renderBoot();renderPrice();renderGarage();renderCost();
   document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.view));
   $('#stage').style.display=st.view==='none'?'none':'';
   $('#hint').textContent=st.view==='free'?'Przeciągnij, aby obracać · kółko: zoom':'Rzut prostokątny · kratka = 0,5 m';if(three)three.hint();
@@ -287,7 +298,7 @@ function initThree(){
       return[[0,b,0],[wi,b,0],[wi,ay,0],[w-0.03,ay,0],[w,ay+0.05,K],[w,ct,K],[w,ct,0],[w,Math.max(ct+0.01,bl-0.08),0],[w-0.03,bl,0],[w-0.03,bl,G],[gx,gy,G],[gx,gy,TG],[uw-0.04,t,TG],[0,t,TG]]};
     return{top,bot,half,sec,beltAt,fa,ra,r,L}}
   function car(c,ghost){
-    const g=new T.Group(),color=new T.Color(col(c)),glassC=new T.Color(isDark()?0x0c0f12:0x1d2329),cladC=new T.Color(0x222428),P=profile(c),L=c.L,N=150;
+    const g=new T.Group(),color=new T.Color(ghost?col(c):paintHex(c)),glassC=new T.Color(isDark()?0x0c0f12:0x1d2329),cladC=new T.Color(0x222428),P=profile(c),L=c.L,N=150;
     const rings=[];for(let i=0;i<=N;i++){const x=L*i/N,s=P.sec(x),ring=s.concat(s.slice(1,-1).reverse().map(p=>[-p[0],p[1],p[2]]));rings.push([x,ring])}
     const m=rings[0][1].length,pos=[],cols=[],idx=[];
     rings.forEach(([x,ring])=>ring.forEach(p=>{pos.push(x,p[1],p[0]);const k=p[2]===1?glassC:p[2]===2?cladC:color;cols.push(k.r,k.g,k.b)}));
@@ -395,8 +406,8 @@ function initThree(){
       tpl[c.id]={g:w,paint,h:bb.max.y-bb.min.y};delete loading[c.id];if(three){rebuild();frame()}},undefined,
       e=>{delete loading[c.id];tpl[c.id]=null;loadErr='Nie udało się wczytać modelu: '+c.name;hint()})}
   function hint(){const n=Object.keys(loading).length;$('#hint').textContent=n?'Wczytywanie modeli 3D…':loadErr||(st.view==='free'?'Przeciągnij, aby obracać · kółko: zoom':'Rzut prostokątny · kratka = 0,5 m')}
-  function realCar(c,ghost){const t=tpl[c.id],color=new T.Color(col(c));
-    t.paint.forEach(m=>{m.color.copy(color);m.metalness=Math.max(m.metalness,0.35);m.roughness=Math.min(m.roughness,0.45)});
+  function realCar(c,ghost){const t=tpl[c.id],color=new T.Color(col(c)),pc=new T.Color(paintHex(c));
+    const lum=pc.r*0.3+pc.g*0.59+pc.b*0.11;t.paint.forEach(m=>{if(m.userData.m0===undefined){m.userData.m0=m.metalness;m.userData.r0=m.roughness}m.color.copy(pc);m.metalness=lum>0.6?0.05:Math.max(m.userData.m0,0.35);m.roughness=lum>0.6?0.35:Math.min(m.userData.r0,0.45)});
     const g=t.g.clone(true);
     if(ghost){const gm=new T.MeshBasicMaterial({color,transparent:true,opacity:0.16,depthWrite:false,side:T.DoubleSide});g.traverse(m=>{if(m.isMesh)m.material=gm})}
     if(st.logo){const sz=Math.min(0.9,c.W*0.45),m=new T.Mesh(new T.PlaneGeometry(sz,sz),logoMat(c.id));m.position.set((c.xa+c.xb)/2,t.h+0.02,0);m.up.set(0,0,-1);m.lookAt(m.position.clone().add(new T.Vector3(0,1,0)));g.add(m)}
@@ -444,6 +455,7 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='layout'||t.id==='align'){st[t.id]=t.value;renderAll()}
   else if(t.id==='look'){st.ghost=t.value==='ghost';renderAll()}
   else if(t.id==='model'){st.real=t.value==='real';renderAll()}
+  else if(t.id&&t.id.startsWith('paint-')){st.paint[t.id.slice(6)]=+t.value;renderAll()}
   else if(['logo','person','garage'].includes(t.id)){st[t.id]=t.checked;renderAll()}});
 document.addEventListener('input',e=>{const id=e.target.id;if(['gL','gW','dW','dH'].includes(id)){renderGarage();if(three&&st.garage)three.frame()}if(['km','ev','pb','on','kwh'].includes(id))renderCost();if(id==='bud')renderPrice()});
 $('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.view=b.dataset.v;renderAll()}});
