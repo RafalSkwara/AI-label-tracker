@@ -10,5 +10,6 @@ export const TILES: Tile[] = [
   { href: "/kalendarz", icon: "calendar", title: "Kalendarz", desc: "Wydarzenia, przypomnienia i płatności", role: null },
   { href: "/zakupy", icon: "cart", title: "Zakupy", desc: "Twoje i udostępnione listy", role: null },
   { href: "/wydatki", icon: "receipt", title: "Wydatki", desc: "Paragony i miesięczne podsumowanie", role: null },
+  { href: "/auta", icon: "car", title: "Auta", desc: "Porównanie aut 3D: rzuty, dane, garaż", role: null },
   { href: "/zapasy", icon: "box", title: "Zapasy", desc: "Domowe zapasy", role: "zapasy" },
 ];

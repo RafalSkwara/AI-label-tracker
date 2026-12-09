@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Porównanie aut 3D</title>
+<meta name="claude:search" content="Interaktywne porównanie czterech aut: Citroën C5 sedan 2010, Kia Sportage PHEV 2022, Hyundai Tucson PHEV 2022 i DS 7 E-Tense. Uproszczone bryły 3D w prawdziwych wymiarach do oglądania w rzutach z boku, przodu, tyłu i góry, z nakładaniem konturów i sylwetką człowieka. Tabele danych, porównanie bagażnika, test garażu, kalkulator kosztu paliwa i prądu oraz ceny rynkowe na tle budżetu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<script>{const e=/[?&]embed=1/.test(location.search);if(e){document.documentElement.dataset.theme="dark";document.documentElement.classList.add("embed")}}</script>
+<style>
+/* VOICE work: a newspaper graphics-desk comparison, dense and exact
+   IDEA a draughtsman's projection sheet: the same cars drawn to one scale, overlaid like tracing paper
+   PICTURE the live three.js stage with orthographic side/front/rear/top views and a 1.80 m figure for scale
+   COLOUR pale pink ground, ink, teal (Sportage), claret (Tucson), graphite (C5), ochre (DS 7)
+   TYPE Libre Franklin 800 + Libre Franklin
+   LAYOUT laptop: stage 2/3 left, controls column right; below tables then four extras in a 2-col grid. phone: title, stage, controls, tables */
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--panel:light-dark(#fff4f0,#261c18);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#6b5d57,#b5a59e);--rule:light-dark(#e8c3b8,#47362f);--teal:light-dark(#0d7680,#3fb6c0);--claret:light-dark(#990f3d,#e0507f);--c0:#4a4f57;--c1:#0d7680;--c2:#990f3d;--c3:#a86f00}
+:root[data-theme=light]{color-scheme:light}
+:root.embed{--bg:#0d1117;--panel:#151b24;--ink:#e6edf3;--mute:#8b97a8;--rule:#263042;--teal:#58b4ff;--claret:#ff6b5e}
+:root.embed header.band{display:none}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font-weight:800;font-size:22px;line-height:1.15;letter-spacing:-.01em;margin:0 0 10px}
+.lede{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:stretch}
+.stage{position:relative;background:var(--panel);border:1px solid var(--rule);min-height:460px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage .hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+.stage .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:20px;text-align:center}
+.side{display:flex;flex-direction:column;gap:14px}
+.box{background:var(--panel);border:1px solid var(--rule);padding:14px}
+.box h3{font-size:14px;font-weight:600;margin:0 0 8px;color:var(--mute)}
+.car{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.car input{width:20px;height:20px;accent-color:var(--ink)}
+.sw{width:14px;height:14px;border-radius:3px;flex:none}
+.car b{font-weight:600}
+.car small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+label.f{display:block;font-size:13px;color:var(--mute);margin:8px 0 4px}
+select,input[type=number]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:4px}
+.tog{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}
+.tog input{width:18px;height:18px;accent-color:var(--ink)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.views{display:flex;flex-wrap:wrap;gap:6px}
+.views button,.tabs button{font:inherit;font-size:15px;min-height:40px;padding:6px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+.views button[aria-pressed=true],.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left;color:var(--mute);font-weight:400}
+thead th{font-weight:600;border-bottom:2px solid var(--ink);white-space:nowrap}
+td .d{display:block;font-size:13px;color:var(--mute);white-space:nowrap}
+td.tx{text-align:left}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.bar{position:relative;height:22px;background:color-mix(in srgb,var(--rule) 45%,transparent)}
+.bar i{position:absolute;top:0;bottom:0;left:0}
+.bar i.max{opacity:.28}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:0 10px}
+.ok{color:var(--teal);font-weight:600}.bad{color:var(--claret);font-weight:600}.mid{font-weight:600}
+.budget{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.blab{font-size:13px;color:var(--mute);margin-left:calc(7.5em + 10px)}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stage{min-height:300px;height:62vw}table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:6em minmax(0,1fr) 5em}.blab{margin-left:calc(6em + 10px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<h1>Każdy z SUV-ów jest 21–27 cm krótszy od C5 i 17–20 cm wyższy</h1>
+<p class="lede">Cztery auta w jednej skali: bryły zbudowane z prawdziwych wymiarów (długość, szerokość, wysokość, rozstaw osi, zwisy, prześwit, koła), z sygnaturami świateł każdego modelu i logo producenta. Kształty są poglądowe, liczby są z danych producentów.</p>
+</div></header>
+
+<section class="band"><div class="wrap main">
+  <div class="stage" id="stage"><div class="msg" id="msg">Ładowanie modelu 3D…</div><div class="hint" id="hint"></div></div>
+  <aside class="side">
+    <div class="box"><h3>Widoczne auta</h3><div id="cars"></div></div>
+    <div class="box"><h3>Widok</h3>
+      <div class="views" id="views"></div>
+      <label class="f" for="layout">Ułożenie</label>
+      <select id="layout"><option value="over">Nakładka 1:1</option><option value="row">Obok siebie</option></select>
+      <label class="f" for="align">Wyrównanie w nakładce</label>
+      <select id="align"><option value="front">Do przedniego zderzaka</option><option value="rear">Do tylnego zderzaka</option><option value="mid">Środek długości</option><option value="fa">Oś przednia</option><option value="ra">Oś tylna</option></select>
+    </div>
+    <div class="box"><h3>Na scenie</h3>
+      <label class="f" for="look" style="margin-top:0">Wygląd brył</label><select id="look"><option value="solid">Pełny kolor</option><option value="ghost">Półprzezroczyste z konturami</option></select>
+      <label class="tog"><input type="checkbox" id="logo" checked> Logo producenta</label>
+      <label class="tog"><input type="checkbox" id="person" checked> Człowiek 180 cm</label>
+      <label class="tog"><input type="checkbox" id="garage"> Garaż (wymiary niżej)</label>
+    </div>
+  </aside>
+</div></section>
+
+<section class="band" style="padding-top:0" id="tables"><div class="wrap">
+  <h2>Dane w tabelach</h2>
+  <div class="tabs" id="tabs"></div>
+  <div class="scroll"><table id="tbl"></table></div>
+  <p class="note" id="tnote"></p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div class="box"><h2>Bagażnik</h2><div id="boot"></div><p class="note">Pełny pasek: z rozłożonymi siedzeniami. Ciemny: do rolety. Walizka kabinowa ≈ 40 l.</p></div>
+  <div class="box"><h2>Cena na tle budżetu</h2><div id="price"></div><div class="inputs" style="margin-top:8px"><div><label class="f" for="bud">Pułap budżetu, tys. zł</label><input type="number" id="bud" step="5" value="110"></div></div><p class="note">Kreska: pułap budżetu.</p><p class="note">Zakresy ofert Otomoto z 3–5.12.2026 dla rocznika ok. 2022, top wersji 4x4, przebiegi 50–160 tys. km. C5: szacunek dla egzemplarza z 2010 r.</p></div>
+  <div class="box"><h2>Miejsce w garażu</h2>
+    <div class="inputs">
+      <div><label class="f" for="gL">Długość, m</label><input type="number" id="gL" step="0.05" value="5.5"></div>
+      <div><label class="f" for="gW">Szerokość, m</label><input type="number" id="gW" step="0.05" value="3.0"></div>
+      <div><label class="f" for="dW">Brama szer., m</label><input type="number" id="dW" step="0.05" value="2.4"></div>
+      <div><label class="f" for="dH">Brama wys., m</label><input type="number" id="dH" step="0.05" value="2.0"></div>
+    </div>
+    <div class="scroll"><table id="gar" style="margin-top:10px"></table></div>
+    <p class="note">Wolne miejsce na boku liczone dla auta na środku. Do wygodnego wysiadania potrzeba ok. 0,6 m z jednej strony. Szerokość z lusterkami SUV-ów szacowana (+23 cm).</p>
+  </div>
+  <div class="box"><h2>Roczny koszt jazdy</h2>
+    <div class="inputs">
+      <div><label class="f" for="km">Km rocznie</label><input type="number" id="km" step="1000" value="15000"></div>
+      <div><label class="f" for="ev">% km na prądzie</label><input type="number" id="ev" step="5" min="0" max="100" value="50"></div>
+      <div><label class="f" for="pb">Pb95, zł/l</label><input type="number" id="pb" step="0.05" value="6.10"></div>
+      <div><label class="f" for="on">ON, zł/l</label><input type="number" id="on" step="0.05" value="6.20"></div>
+      <div><label class="f" for="kwh">Prąd, zł/kWh</label><input type="number" id="kwh" step="0.05" value="1.00"></div>
+    </div>
+    <div id="cost"></div>
+    <p class="note" id="cnote"></p>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap"><p class="note">Źródła wymiarów i osiągów: auto-data.net (C5 2.0 HDi 163 AT), parkers.co.uk i autokatalog.pl (Sportage PHEV), whatcar.com (Tucson PHEV N Line 4WD), ultimatespecs.com i drivingelectric.com (DS 7 E-Tense 4x4 300). Wartości z „≈” to szacunki. Wyposażenie zależy od pakietów: sprawdzać po VIN.</p></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const CARS=[
+ {id:'c5',name:'Citroën C5 II',sub:'sedan 2.0 HDi 163 AT, 2010',L:4.779,W:1.860,H:1.451,wb:2.815,fo:0.98,gc:0.125,td:0.679,tw:0.225,type:'sedan',nose:0.72,belt:0.93,rise:0.06,xw:1.70,xa:2.42,xb:3.45,xt:3.98,trunk:1.00,mir:2.096,
+  col:['#4a4f57','#b9bec6'],boot:467,bootMax:1360,price:[6,12],gcA:true},
+ {id:'sp',name:'Kia Sportage',sub:'GT-Line PHEV 4x4, 2022',L:4.515,W:1.865,H:1.650,wb:2.680,fo:0.90,gc:0.170,td:0.741,tw:0.235,type:'suv',nose:0.92,belt:1.01,rise:0.12,xw:1.42,xa:2.08,xb:3.95,xr:4.42,yr:1.14,mir:null,
+  col:['#0d7680','#3fb6c0'],boot:540,bootMax:1715,price:[105,120]},
+ {id:'tu',name:'Hyundai Tucson',sub:'N Line PHEV 4x4, 2022',L:4.510,W:1.865,H:1.650,wb:2.680,fo:0.905,gc:0.170,td:0.718,tw:0.235,type:'suv',nose:0.93,belt:1.02,rise:0.08,arch:'poly',xw:1.38,xa:2.05,xb:3.92,xr:4.40,yr:1.13,mir:null,
+  col:['#990f3d','#e0507f'],boot:558,bootMax:1737,price:[90,106]},
+ {id:'ds',name:'DS 7 E-Tense',sub:'4x4 300 KM, ok. 2021',L:4.573,W:1.906,H:1.625,wb:2.738,fo:0.92,gc:0.180,td:0.720,tw:0.235,type:'suv',nose:0.92,belt:1.03,rise:0.05,xw:1.48,xa:2.18,xb:3.98,xr:4.47,yr:1.10,mir:null,gcA:true,
+  col:['#a86f00','#e0b040'],boot:555,bootMax:1752,price:[73,93]}
+];
+const TABLES={
+ dim:{t:'Wymiary',delta:true,rows:[
+  ['Długość, mm',c=>Math.round(c.L*1000)],['Szerokość bez lusterek, mm',c=>Math.round(c.W*1000)],['Wysokość, mm',c=>Math.round(c.H*1000)],
+  ['Rozstaw osi, mm',c=>Math.round(c.wb*1000)],['Zwis przedni ≈, mm',c=>Math.round(c.fo*1000)],['Zwis tylny ≈, mm',c=>Math.round((c.L-c.fo-c.wb)*1000)],
+  ['Prześwit, mm',c=>Math.round(c.gc*1000)],['Średnica koła ≈, mm',c=>Math.round(c.td*1000)],['Bagażnik, l',c=>c.boot],['Bagażnik maks., l',c=>c.bootMax]],
+  note:'Pod liczbą: różnica względem C5. Prześwit C5 (Hydractive) i DS 7 to wartości przybliżone. Zwisy wyliczone z długości i rozstawu, podział przód/tył szacowany.'},
+ drv:{t:'Napęd i osiągi',rows:[
+  ['Silnik',['2.0 HDi, diesel','1.6 T-GDI + e-silnik','1.6 T-GDI + e-silnik','1.6 PureTech + 2 e-silniki']],
+  ['Moc systemowa',['163 KM','265 KM','265 KM','300 KM']],['Moment',['340 Nm','350 Nm','350 Nm','520 Nm']],
+  ['Skrzynia',['6AT (Aisin)','6AT','6AT','8AT (EAT8)']],['Napęd',['przód','4x4','4x4','4x4 (e-oś tył)']],
+  ['0–100 km/h',['10,0 s','8,2 s','8,2 s','5,9 s']],['V maks.',['210 km/h','191 km/h','191 km/h','220 km/h']],
+  ['Masa własna',['1610 kg','1905 kg','1940 kg','1903 kg']],['Uciąg z hamulcem',['≈1500 kg','1350 kg','1350 kg','≈1300 kg']]],
+  note:'Moc Tucsona PHEV w UK podawana jako 253 KM (starsza homologacja); w PL 265 KM.'},
+ eco:{t:'Zużycie i zasięg EV',rows:[
+  ['Paliwo',['olej napędowy','Pb95','Pb95','Pb95']],['Bak',['71 l','42 l','42 l','43 l']],
+  ['Bateria',['brak','13,8 kWh','13,8 kWh','13,2 kWh']],['Zasięg EV (WLTP)',['–','≈62–70 km','≈62 km','58 km']],
+  ['Zasięg EV zimą ≈',['–','40–50 km','40–45 km','35–40 km']],['Spalanie WLTP',['6,8 l','≈1,1 l','≈1,4 l','1,5 l']],
+  ['Spalanie realne, pusta bateria ≈',['7–8 l','6,5–7,5 l','6,5–7,5 l','7–8 l']],['Ładowanie AC',['–','7,2 kW, ≈2 h','7,2 kW, ≈2 h','7,4 kW, ≈2 h']]],
+  note:'Wartości „≈” i realne spalanie to szacunki z testów i relacji użytkowników.'},
+ eq:{t:'Wyposażenie (topowe wersje)',rows:[
+  ['Kamera 360°',['nie','pakiet AE+','std. Platinum, N Line: pakiet','opcja']],
+  ['Panorama',['nie (szyberdach opcja)','pakiet PNS','pakiet Sun','opcja']],
+  ['Tempomat aktywny + pas',['nie','tak (HDA)','tak (HDA w pakiecie)','tak (DS Drive Assist)']],
+  ['Fotele wentylowane',['nie','pakiet LTH2','pakiet Leather','Opera: tak']],
+  ['Nagłośnienie premium',['JBL (opcja)','Harman Kardon (pakiet)','Krell','Focal (opcja)']],
+  ['Zawieszenie',['Hydractive III+ lub sprężyny','sprężyny, ECS opcja','sprężyny','Active Scan (kamera)']],
+  ['Head-up',['tak (Exclusive)','nie','nie','nie']],['Noktowizor',['nie','nie','nie','opcja']],
+  ['Reflektory',['bi-xenon skrętne','LED','LED','Active LED Vision']]],
+  note:'Nazwa wersji nie gwarantuje pakietów. Konfigurację sprawdzać po VIN i w ofercie.'},
+ cost:{t:'Ceny i ryzyka',rows:[
+  ['Cena rynkowa PL',['6–12 tys. zł','105–120 tys. zł','90–106 tys. zł','73–93 tys. zł']],
+  ['Gwarancja (stan dla 2022)',['–','7 lat / 150k km','5 lat bez limitu','zależna od ASO']],
+  ['Bateria HV',['–','7 lat / 150k km','8 lat / 160k km','8 lat / 160k km']],
+  ['Główne ryzyko',['wiek, skrzynia AT','cena','koniec gwarancji 2026–27','12V aux, EAT8e, OBC']]],
+  note:'Ceny: Otomoto 3–5.12.2026. Gwarancje według warunków producenta dla aut z 2022; sprawdzać datę pierwszej rejestracji.'}
+};
+const $=s=>document.querySelector(s);
+const store=(()=>{try{return JSON.parse(localStorage.getItem('cmp3d')||'{}')}catch(e){return{}}})();
+const st=Object.assign({on:{c5:true,sp:true,tu:true,ds:false},view:'side',layout:'over',align:'front',ghost:false,logo:true,person:true,garage:false,tab:'dim'},store);
+const save=()=>{try{localStorage.setItem('cmp3d',JSON.stringify(st))}catch(e){}};
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const col=c=>c.col[isDark()?1:0];
+const fmt=n=>n.toLocaleString('pl-PL');
+const vis=()=>CARS.filter(c=>st.on[c.id]);
+const setVars=()=>CARS.forEach((c,i)=>document.documentElement.style.setProperty('--c'+i,col(c)));
+
+$('#cars').innerHTML=CARS.map((c,i)=>`<label class="car"><input type="checkbox" id="on-${c.id}" ${st.on[c.id]?'checked':''}><span class="sw" style="background:var(--c${i})"></span><span><b>${c.name}</b><small>${c.sub}</small></span></label>`).join('');
+const VIEWS=[['free','3D'],['side','Bok'],['front','Przód'],['rear','Tył'],['top','Góra'],['none','Tylko tabele']];
+$('#views').innerHTML=VIEWS.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join('');
+$('#tabs').innerHTML=Object.entries(TABLES).map(([k,t])=>`<button type="button" data-t="${k}">${t.t}</button>`).join('');
+$('#layout').value=st.layout;$('#align').value=st.align;$('#look').value=st.ghost?'ghost':'solid';$('#logo').checked=st.logo;$('#person').checked=st.person;$('#garage').checked=st.garage;
+
+function renderTable(){
+  const t=TABLES[st.tab],cs=vis(),idx=cs.map(c=>CARS.indexOf(c));
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===st.tab));
+  if(!cs.length){$('#tbl').innerHTML='<tr><td>Zaznacz co najmniej jedno auto.</td></tr>';$('#tnote').textContent='';return}
+  const head=`<thead><tr><th></th>${cs.map(c=>`<th><span class="sw" style="display:inline-block;vertical-align:-2px;margin-right:6px;background:var(--c${CARS.indexOf(c)})"></span>${c.name}</th>`).join('')}</tr></thead>`;
+  const body=t.rows.map(r=>`<tr><td>${r[0]}</td>${cs.map((c,j)=>{
+    if(typeof r[1]==='function'){const v=r[1](c),b=r[1](CARS[0]),d=v-b;return `<td class="num">${fmt(v)}${t.delta&&c.id!=='c5'?`<span class="d">${d>0?'+':d<0?'−':'±'}${fmt(Math.abs(d))}</span>`:''}</td>`}
+    return `<td class="${t.rows===TABLES.eq.rows||t.rows===TABLES.cost.rows?'tx':''}">${r[1][idx[j]]}</td>`}).join('')}</tr>`).join('');
+  $('#tbl').innerHTML=head+'<tbody>'+body+'</tbody>';$('#tnote').textContent=t.note||'';
+}
+function renderBoot(){
+  const cs=vis(),mx=Math.max(...CARS.map(c=>c.bootMax));
+  $('#boot').innerHTML=cs.map(c=>{const i=CARS.indexOf(c);return `<div class="row"><span>${c.name.split(' ').pop()}</span><div class="bar"><i class="max" style="width:${c.bootMax/mx*100}%;background:var(--c${i})"></i><i style="width:${c.boot/mx*100}%;background:var(--c${i})"></i></div><span class="v">${c.boot} l · ${Math.floor(c.boot/40)} wal.</span></div>`}).join('')||'<p class="note">Brak zaznaczonych aut.</p>';
+}
+function renderPrice(){
+  const cs=vis(),mx=130;
+  $('#price').innerHTML=cs.map(c=>{const i=CARS.indexOf(c),[a,b]=c.price;return `<div class="row"><span>${c.name.split(' ').pop()}</span><div class="bar"><i style="left:${a/mx*100}%;width:${(b-a)/mx*100}%;background:var(--c${i})"></i><span class="budget" style="left:${Math.min(100,num('#bud')/mx*100)}%"></span></div><span class="v">${a}–${b}k</span></div>`}).join('');
+}
+const num=id=>parseFloat($(id).value.replace(',','.'))||0;
+function renderGarage(){
+  const gL=num('#gL'),gW=num('#gW'),dW=num('#dW'),dH=num('#dH'),cs=vis();
+  const tag=(v,ok,mid)=>v>=ok?`<span class="ok">${v.toFixed(2)} m</span>`:v>=mid?`<span class="mid">${v.toFixed(2)} m</span>`:`<span class="bad">${v.toFixed(2)} m</span>`;
+  $('#gar').innerHTML=`<thead><tr><th>Auto</th><th>Zapas długości</th><th>Na bok</th><th>Brama szer.</th><th>Brama wys.</th></tr></thead><tbody>`+cs.map(c=>{const m=c.mir||c.W+0.23;
+    return `<tr><td>${c.name.split(' ').pop()}</td><td>${tag(gL-c.L,0.6,0.3)}</td><td>${tag((gW-c.W)/2,0.6,0.4)}</td><td>${tag(dW-m,0.2,0.05)}</td><td>${tag(dH-c.H,0.15,0.03)}</td></tr>`}).join('')+'</tbody>';
+  if(three)three.rebuild();
+}
+const CONS={c5:[7.5,0,'on'],sp:[7.0,20,'pb'],tu:[7.0,20,'pb'],ds:[7.5,22,'pb']};
+function renderCost(){
+  const km=num('#km'),ev=Math.min(100,Math.max(0,num('#ev')))/100,p={pb:num('#pb'),on:num('#on')},e=num('#kwh'),cs=vis();
+  const v=cs.map(c=>{const [l,k,f]=CONS[c.id];const share=k?ev:0;return km*((1-share)*l/100*p[f]+share*k/100*e)});
+  const mx=Math.max(1,...v);
+  $('#cost').innerHTML=cs.map((c,j)=>{const i=CARS.indexOf(c);return `<div class="row"><span>${c.name.split(' ').pop()}</span><div class="bar"><i style="width:${v[j]/mx*100}%;background:var(--c${i})"></i></div><span class="v">${fmt(Math.round(v[j]/100)*100)} zł</span></div>`}).join('');
+  $('#cnote').textContent='Założenia: C5 7,5 l ON; Sportage i Tucson 7,0 l lub 20 kWh/100 km; DS 7 7,5 l lub 22 kWh/100 km (z stratami ładowania). Bez kosztu serwisu i OC.';
+}
+function renderAll(){setVars();renderTable();renderBoot();renderPrice();renderGarage();renderCost();
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st.view));
+  $('#stage').style.display=st.view==='none'?'none':'';
+  $('#hint').textContent=st.view==='free'?'Przeciągnij, aby obracać · kółko: zoom':'Rzut prostokątny · kratka = 0,5 m';
+  if(three){three.rebuild();three.frame()}save()}
+
+let three=null;
+function initThree(){
+  if(!window.THREE){$('#msg').textContent='Nie udało się wczytać three.js. Tabele i porównania poniżej działają.';return}
+  const T=THREE,stage=$('#stage');$('#msg').remove();
+  const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));stage.prepend(ren.domElement);
+  const scene=new T.Scene();
+  scene.add(new T.HemisphereLight(0xffffff,0x777777,0.85));const dl=new T.DirectionalLight(0xffffff,0.75);dl.position.set(-4,8,6);scene.add(dl);
+  const persp=new T.PerspectiveCamera(35,1,0.1,200),ortho=new T.OrthographicCamera(-5,5,3,-3,0.1,200);
+  const ctl=T.OrbitControls?new T.OrbitControls(persp,ren.domElement):null;if(ctl){ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-0.02}
+  let world=new T.Group();scene.add(world);const grids=new T.Group();scene.add(grids);
+  function makeGrids(){grids.clear();const d=isDark(),emb=document.documentElement.classList.contains('embed'),c1=emb?0x263042:d?0x4a3a33:0xe2b9ad;
+    const g=new T.GridHelper(24,48,c1,c1);g.name='xz';grids.add(g);
+    const v=new T.GridHelper(24,48,c1,c1);v.rotation.x=Math.PI/2;v.position.set(0,0,-3.5);v.name='xy';grids.add(v);
+    const f=new T.GridHelper(24,48,c1,c1);f.rotation.z=Math.PI/2;f.name='yz';grids.add(f);
+    scene.background=new T.Color(emb?0x151b24:d?0x261c18:0xfff4f0)}
+  const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
+  const LOGO={c5:{f:0.26,fy:-0.15,r:0.2,ry:-0.12},sp:{f:0.34,fy:-0.08,r:0.3,ry:-0.12},tu:{f:0.26,fy:0.0,r:0.2,ry:0},ds:{f:0.22,fy:-0.12,r:0.2,ry:-0.09}};
+  const logoCache={};
+  function logoMat(id){if(logoCache[id])return logoCache[id];const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');
+    x.lineCap='round';x.lineJoin='round';
+    const draw=(fn)=>{x.strokeStyle='#1a1d21';x.lineWidth=34;fn();x.stroke();x.strokeStyle='#eef0f2';x.lineWidth=20;fn();x.stroke()};
+    const path=(...ls)=>()=>{x.beginPath();ls.forEach(l=>{x.moveTo(l[0],l[1]);for(let i=2;i<l.length;i+=2)x.lineTo(l[i],l[i+1])})};
+    if(id==='c5')draw(path([40,120,128,70,216,120],[40,186,128,136,216,186]));
+    if(id==='sp')draw(path([22,176,22,84],[22,150,102,84],[66,120,112,176],[136,84,136,176],[162,176,200,84,238,176]));
+    if(id==='tu'){x.save();x.translate(128,128);x.scale(1,0.62);x.beginPath();x.arc(0,0,108,0,Math.PI*2);x.restore();x.strokeStyle='#1a1d21';x.lineWidth=30;x.stroke();x.strokeStyle='#eef0f2';x.lineWidth=16;x.stroke();
+      draw(path([96,78,80,178],[176,78,160,178],[86,140,170,112]))}
+    if(id==='ds'){x.font='bold 150px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=14;x.strokeStyle='#1a1d21';x.strokeText('DS',128,136);x.fillStyle='#eef0f2';x.fillText('DS',128,136)}
+    const t=new THREE.CanvasTexture(cv);return logoCache[id]=new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4})}
+  function profile(c){
+    const L=c.L,H=c.H,gc=c.gc,sed=c.type==='sedan',r=c.td/2,R=r+0.045,fa=c.fo,ra=c.fo+c.wb,W2=c.W/2;
+    const beltAt=x=>c.belt+(c.rise||0.05)*ss(c.xw,L,x);
+    const top=x=>{
+      if(x<0.08)return lerp(c.nose-0.16,c.nose,ss(0,0.08,x));
+      if(x<c.xw){const t=(x-0.08)/(c.xw-0.08);return lerp(c.nose,c.belt+0.02,0.55*t+0.45*t*t)}
+      if(x<c.xa)return lerp(c.belt+0.02,H-0.03,Math.sin((x-c.xw)/(c.xa-c.xw)*Math.PI/2));
+      if(x<c.xb)return H-0.03+0.03*Math.sin((x-c.xa)/(c.xb-c.xa)*Math.PI);
+      if(sed){if(x<c.xt)return lerp(H-0.03,c.trunk+0.02,ss(c.xb,c.xt,x));if(x<L-0.06)return lerp(c.trunk+0.02,c.trunk,(x-c.xt)/(L-0.06-c.xt));return lerp(c.trunk,c.trunk-0.14,ss(L-0.06,L,x))}
+      if(x<c.xr){const t=(x-c.xb)/(c.xr-c.xb);return lerp(H-0.03,c.yr,0.3*t+0.7*t*t)}
+      return lerp(c.yr,c.belt-0.06,ss(c.xr,L,x))};
+    const bot=x=>gc+0.14*(1-ss(0,0.35,x))+0.20*ss(L-0.4,L,x);
+    const half=x=>W2*(0.80+0.20*ss(0,0.7,x))*(1-0.12*ss(L-0.8,L,x));
+    const archY=x=>{let y=-1;for(const cx of[fa,ra]){const d=Math.abs(x-cx);if(d<R)y=Math.max(y,c.arch==='poly'?(d<0.55*R?r+0.97*R:lerp(r+0.97*R,gc,(d-0.55*R)/(0.45*R))):r+Math.sqrt(R*R-d*d))}return y};
+    const glassTop=x=>(x>c.xw+0.03&&x<c.xa-0.03)||(x>c.xb+0.03&&x<(sed?c.xt-0.03:c.xr-0.02));
+    const sec=x=>{const w=half(x),b=bot(x),t=top(x),be=beltAt(x),bl=Math.min(be,t),gh=Math.min(1,Math.max(0,(t-be)/0.12)),uw=lerp(w-0.08,w*0.70,gh),ay=Math.max(b,archY(x)),wi=w-0.30,pil=Math.abs(x-(fa+c.wb*0.47))<0.05||(!sed&&Math.abs(x-(c.xb-0.22))<0.05),G=gh>0.6&&!pil?1:0,TG=glassTop(x)?1:0,K=sed?0:2,ct=Math.min(ay+0.13,bl-0.09);
+      const gx=lerp(w-0.03,uw,0.85),gy=lerp(bl,t,0.88);
+      return[[0,b,0],[wi,b,0],[wi,ay,0],[w-0.03,ay,0],[w,ay+0.05,K],[w,ct,K],[w,ct,0],[w,Math.max(ct+0.01,bl-0.08),0],[w-0.03,bl,0],[w-0.03,bl,G],[gx,gy,G],[gx,gy,TG],[uw-0.04,t,TG],[0,t,TG]]};
+    return{top,bot,half,sec,beltAt,fa,ra,r,L}}
+  function car(c,ghost){
+    const g=new T.Group(),color=new T.Color(col(c)),glassC=new T.Color(isDark()?0x0c0f12:0x1d2329),cladC=new T.Color(0x222428),P=profile(c),L=c.L,N=150;
+    const rings=[];for(let i=0;i<=N;i++){const x=L*i/N,s=P.sec(x),ring=s.concat(s.slice(1,-1).reverse().map(p=>[-p[0],p[1],p[2]]));rings.push([x,ring])}
+    const m=rings[0][1].length,pos=[],cols=[],idx=[];
+    rings.forEach(([x,ring])=>ring.forEach(p=>{pos.push(x,p[1],p[0]);const k=p[2]===1?glassC:p[2]===2?cladC:color;cols.push(k.r,k.g,k.b)}));
+    for(let i=0;i<N;i++)for(let j=0;j<m;j++){const a=i*m+j,b=i*m+(j+1)%m,c2=a+m,d=b+m;idx.push(a,b,d,a,d,c2)}
+    [0,N].forEach(i=>{const [x,ring]=rings[i],ci=pos.length/3,yc=ring.reduce((s,p)=>s+p[1],0)/m;pos.push(x,yc,0);cols.push(color.r,color.g,color.b);for(let j=0;j<m;j++)idx.push(ci,i*m+j,i*m+(j+1)%m)});
+    const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(pos,3));bg.setAttribute('color',new T.Float32BufferAttribute(cols,3));bg.setIndex(idx);bg.computeVertexNormals();
+    const solid=(o)=>new T.MeshStandardMaterial(Object.assign({roughness:0.4,metalness:0.25,side:T.DoubleSide},o));
+    const basic=(k,op)=>new T.MeshBasicMaterial({color:k,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide});
+    g.add(new T.Mesh(bg,ghost?basic(color,0.14):solid({vertexColors:true})));
+    if(ghost){const lp=[],line=(a,b)=>lp.push(a[0],a[1],a[2],b[0],b[1],b[2]),ringPt=(i,j)=>{const [x,r]=rings[i];return[x,r[j][1],r[j][0]]};
+      [0,3,8,10,12,13,m-3,m-8,m-10,m-12].forEach(j=>{for(let i=0;i<N;i++)line(ringPt(i,j),ringPt(i+1,j))});
+      [0,Math.round(N*P.fa/L),Math.round(N*c.xw/L),Math.round(N*(c.xa+c.xb)/2/L),Math.round(N*P.ra/L),N].forEach(i=>{for(let j=0;j<m;j++)line(ringPt(i,j),ringPt(i,(j+1)%m))});
+      const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(lp,3));g.add(new T.LineSegments(lg,new T.LineBasicMaterial({color,transparent:true,opacity:0.9})))}
+    const box=(sx,sy,sz,mat,x,y,z,rx)=>{const b=new T.Mesh(new T.BoxGeometry(sx,sy,sz),mat);b.position.set(x,y,z);if(rx)b.rotation.x=rx;g.add(b);return b};
+    const bodyM=ghost?basic(color,0.3):solid({color}),darkM=ghost?basic(color,0.25):solid({color:0x101316,roughness:0.6}),
+      lightM=ghost?basic(color,0.5):new T.MeshBasicMaterial({color:0xf2f5ff,side:T.DoubleSide}),redM=ghost?basic(color,0.5):new T.MeshBasicMaterial({color:0xc8102e,side:T.DoubleSide}),
+      chromeM=ghost?basic(color,0.25):solid({color:0xc9ccd0,metalness:0.8,roughness:0.25}),jewelM=ghost?basic(color,0.2):solid({color:0x3a3f46,metalness:0.6,roughness:0.3});
+    /* mirrors */
+    const mx=c.xw+0.14,mw=P.half(mx);[-1,1].forEach(s=>box(0.2,0.12,0.12,bodyM,mx,c.belt+0.1,s*(mw+0.05)));
+    /* roof rails */
+    if(c.type==='suv'){const len=c.xb-c.xa-0.1,rw=P.sec((c.xa+c.xb)/2)[12][0];[-1,1].forEach(s=>box(len,0.035,0.035,darkM,(c.xa+c.xb)/2+0.05,c.H-0.012,s*(rw-0.02)))}
+    /* front and rear features: drawn on the y-z plane, z = across, y = up */
+    const n=c.nose,gc=c.gc,w0=P.half(0.02),wL=P.half(L-0.02),tl=P.top(L-0.02),bR=P.beltAt(L);
+    const face=(x,pts,mat,dz)=>[-1,1].forEach(s=>{if(dz===0&&s<0)return;const sh=new T.Shape();pts.forEach((p,i)=>i?sh.lineTo(s*p[0],p[1]):sh.moveTo(s*p[0],p[1]));const m=new T.Mesh(new T.ShapeGeometry(sh),mat);m.rotation.y=-Math.PI/2;m.position.x=x;g.add(m)});
+    const one=(x,pts,mat)=>face(x,pts,mat,0),pair=(x,pts,mat)=>face(x,pts,mat,1);
+    const seg=(x,a,b,th,mat,mirror=true)=>[-1,1].forEach(s=>{if(!mirror&&s<0)return;const dz=s*(b[0]-a[0]),dy=b[1]-a[1],len=Math.hypot(dz,dy),m=new T.Mesh(new T.BoxGeometry(0.012,len+th,th),mat);m.rotation.x=Math.atan2(dz,dy);m.position.set(x,(a[1]+b[1])/2,s*(a[0]+b[0])/2);g.add(m)});
+    const poly=(x,pts,th,mat,mirror=true)=>{for(let i=1;i<pts.length;i++)seg(x,pts[i-1],pts[i],th,mat,mirror)};
+    const F=-0.008,F2=-0.012,B=L+0.008,B2=L+0.012;
+    if(c.id==='c5'){
+      one(F,[[-0.34,n-0.17],[0.34,n-0.17],[0.30,n-0.30],[-0.30,n-0.30]],darkM);
+      one(F,[[-0.62,gc+0.16],[0.62,gc+0.16],[0.55,gc+0.32],[-0.55,gc+0.32]],darkM);
+      pair(F2,[[0.30,n-0.07],[0.62,n-0.09],[0.76,n-0.16],[0.70,n-0.24],[0.40,n-0.18],[0.30,n-0.12]],lightM);
+      poly(F2,[[0.02,n-0.15],[0.32,n-0.12]],0.025,chromeM);
+      pair(F2,[[0.62,gc+0.22],[0.70,gc+0.22],[0.70,gc+0.28],[0.62,gc+0.28]],lightM);
+      pair(B2,[[0.42,tl-0.02],[0.76,tl-0.04],[0.78,tl-0.22],[0.64,tl-0.14],[0.44,tl-0.10]],redM);
+      poly(B2,[[0.0,tl-0.12],[0.42,tl-0.10]],0.02,chromeM)}
+    if(c.id==='sp'){
+      /* tiger-nose grille band joining the lamps, big lower intake */
+      one(F,[[-0.50,n-0.05],[0.50,n-0.05],[0.47,n-0.17],[-0.47,n-0.17]],darkM);
+      one(F,[[-0.62,gc+0.18],[0.62,gc+0.18],[0.70,gc+0.46],[0.40,gc+0.50],[-0.40,gc+0.50],[-0.70,gc+0.46]],darkM);
+      /* boomerang DRL: runs out along the hood line, turns down and back in along the bumper */
+      poly(F2,[[0.42,n-0.03],[0.72,n-0.08],[0.56,n-0.40],[0.50,n-0.44]],0.03,lightM);
+      for(let k=0;k<3;k++)pair(F2,[[0.50+k*0.055,n-0.13-k*0.035],[0.545+k*0.055,n-0.13-k*0.035],[0.545+k*0.055,n-0.175-k*0.035],[0.50+k*0.055,n-0.175-k*0.035]],lightM);
+      pair(F2,[[0.64,gc+0.28],[0.70,gc+0.28],[0.70,gc+0.40],[0.64,gc+0.40]],lightM);
+      /* rear: thin full-width bar into hooked lamps */
+      poly(B2,[[0.0,bR-0.03],[0.58,bR-0.03]],0.022,redM);
+      pair(B2,[[0.56,bR-0.01],[wL-0.03,bR-0.01],[wL-0.06,bR-0.26],[0.66,bR-0.10],[0.56,bR-0.06]],redM);
+      one(B,[[-0.62,gc+0.14],[0.62,gc+0.14],[0.58,gc+0.30],[-0.58,gc+0.30]],darkM)}
+    if(c.id==='tu'){
+      /* parametric grille almost the full face, with jewel pattern */
+      one(F,[[-0.66,n-0.03],[0.66,n-0.03],[0.58,gc+0.24],[-0.58,gc+0.24]],darkM);
+      for(let i=-6;i<=6;i++)for(let j=0;j<5;j++){const z=i*0.09+(j%2)*0.045,y=n-0.10-j*0.09;if(Math.abs(z)<0.6-j*0.015)seg(F-0.002,[z,y-0.03],[z+0.03,y],0.012,jewelM,false)}
+      /* hidden DRL "wings": parallel slanted segments growing outward in the top corners */
+      for(let k=0;k<5;k++){const z=0.30+k*0.07;poly(F2,[[z,n-0.05],[z+0.055,n-0.10-k*0.04]],0.024,lightM)}
+      poly(F2,[[0.30,n-0.05],[0.66,n-0.05]],0.012,lightM);
+      pair(F2,[[0.58,gc+0.30],[0.70,gc+0.30],[0.70,gc+0.44],[0.58,gc+0.40]],lightM);
+      /* rear: full-width bar under the glass, half-hidden claw lamps */
+      const y0=c.yr-0.04;poly(B2,[[0.0,y0],[wL-0.05,y0]],0.022,redM);
+      pair(B2,[[0.50,y0],[wL-0.04,y0],[wL-0.06,y0-0.30],[0.64,y0-0.06]],redM);
+      one(B,[[-0.62,gc+0.14],[0.62,gc+0.14],[0.58,gc+0.30],[-0.58,gc+0.30]],darkM)}
+    if(c.id==='ds'){
+      one(F,[[-0.40,n-0.08],[0.40,n-0.08],[0.32,gc+0.30],[-0.32,gc+0.30]],darkM);
+      poly(F2,[[0.10,n-0.12],[0.48,n-0.09]],0.028,chromeM);
+      pair(F2,[[0.48,n-0.04],[0.78,n-0.07],[0.76,n-0.17],[0.48,n-0.14]],lightM);
+      for(let k=0;k<3;k++){const s=new T.Mesh(new T.SphereGeometry(0.03,12,8),chromeM);[-1,1].forEach(q=>{const m=s.clone();m.position.set(F2,n-0.10,q*(0.54+k*0.075));g.add(m)})}
+      for(let k=0;k<5;k++)poly(F2,[[0.68,gc+0.20+k*0.055],[0.72,gc+0.24+k*0.055]],0.018,lightM);
+      pair(B2,[[0.42,bR-0.02],[wL-0.03,bR-0.03],[wL-0.05,bR-0.15],[0.44,bR-0.12]],redM);
+      for(let k=0;k<4;k++)pair(B2-0.002,[[0.48+k*0.07,bR-0.05],[0.52+k*0.07,bR-0.05],[0.52+k*0.07,bR-0.09],[0.48+k*0.07,bR-0.09]],darkM);
+      poly(B2,[[0.0,bR-0.20],[0.55,bR-0.20]],0.02,chromeM);
+      one(B,[[-0.62,gc+0.14],[0.62,gc+0.14],[0.58,gc+0.30],[-0.58,gc+0.30]],darkM)}
+    /* chrome window line (all), belt chrome (C5, DS 7) */
+    if(!ghost){const top=[],belt=[];for(let i=0;i<=60;i++){const x=c.xw+(L-c.xw)*i/60;if(P.top(x)-P.beltAt(x)>0.08){const s=P.sec(x);top.push([x,s[10][1],s[10][0]]);belt.push([x,s[8][1],s[8][0]])}}
+      const tube=(pts,rad)=>[-1,1].forEach(q=>{if(pts.length<2)return;const cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],q*(p[2]+0.004))));g.add(new T.Mesh(new T.TubeGeometry(cv,60,rad,6,false),chromeM))});
+      tube(top,0.012);if(c.id==='c5'||c.id==='ds')tube(belt,0.008)}
+    /* logos */
+    if(st.logo){const lg=LOGO[c.id],put=(size,pos,normal,up)=>{const m=new T.Mesh(new T.PlaneGeometry(size,size),logoMat(c.id));m.position.copy(pos);if(up)m.up.copy(up);m.lookAt(pos.clone().add(normal));g.add(m)};
+      put(lg.f,new T.Vector3(-0.02,n+lg.fy,0),new T.Vector3(-1,0,0));
+      if(c.id==='tu'){const x=c.xb+(c.xr-c.xb)*0.8,dx=0.01,sl=(P.top(x+dx)-P.top(x-dx))/(2*dx);put(lg.r,new T.Vector3(x+0.01,P.top(x)+0.008,0),new T.Vector3(-sl,1,0).normalize().add(new T.Vector3(0.0001,0,0)))}
+      else put(lg.r,new T.Vector3(L+0.02,(c.type==='sedan'?tl:bR)+lg.ry,0),new T.Vector3(1,0,0));
+      put(Math.min(0.9,c.W*0.45),new T.Vector3((c.xa+c.xb)/2,c.H+0.01,0),new T.Vector3(0,1,0),new T.Vector3(0,0,-1))}
+    /* wheels */
+    const r=P.r,tg=new T.CylinderGeometry(r,r,c.tw,32);tg.rotateX(Math.PI/2);
+    const tireM=ghost?basic(color,0.22):solid({color:0x1a1a1a,roughness:0.9,metalness:0});
+    [P.fa,P.ra].forEach(x=>[-1,1].forEach(s=>{const z=s*(P.half(x)-0.02-c.tw/2),wg=new T.Group();wg.position.set(x,r,z);
+      wg.add(new T.Mesh(tg,tireM));
+      if(ghost){wg.add(new T.LineSegments(new T.EdgesGeometry(tg,40),new T.LineBasicMaterial({color,transparent:true,opacity:0.9})))}
+      else{const face=s*(c.tw/2+0.003),rim=new T.Mesh(new T.CylinderGeometry(r*0.66,r*0.66,0.02,28),chromeM);rim.rotation.x=Math.PI/2;rim.position.z=face-s*0.01;wg.add(rim);
+        const hub=new T.Mesh(new T.CylinderGeometry(r*0.14,r*0.14,0.03,16),darkM);hub.rotation.x=Math.PI/2;hub.position.z=face;wg.add(hub);
+        for(let k=0;k<5;k++){const sp=new T.Mesh(new T.BoxGeometry(0.035,r*1.2,0.025),solid({color:0x2a2d31}));sp.rotation.z=k*Math.PI*2/5;sp.position.z=face+s*0.004;wg.add(sp)}}
+      g.add(wg)}));
+    return g}
+  function person(){const g=new T.Group(),m=new T.MeshStandardMaterial({color:isDark()?0xf3e9e4:0x1a1817,roughness:0.8});
+    const leg=new T.CylinderGeometry(0.07,0.06,0.86,12);[-0.1,0.1].forEach(z=>{const l=new T.Mesh(leg,m);l.position.set(0,0.43,z);g.add(l)});
+    const tor=new T.Mesh(new T.CylinderGeometry(0.19,0.15,0.62,14),m);tor.position.y=1.17;g.add(tor);
+    const hd=new T.Mesh(new T.SphereGeometry(0.11,16,12),m);hd.position.y=1.69;g.add(hd);return g}
+  function rebuild(){
+    world.traverse(o=>{if(o.geometry)o.geometry.dispose()});scene.remove(world);world=new T.Group();scene.add(world);
+    const cs=vis(),row=st.layout==='row';let off=0;
+    cs.forEach(c=>{const m=car(c,st.ghost);let x=0;
+      if(!row||st.view==='side'){x={front:0,rear:-c.L,mid:-c.L/2,fa:-c.fo,ra:-(c.fo+c.wb)}[row?'front':st.align];}
+      if(row&&st.view==='side'){m.position.x=off;off+=c.L+0.8}else if(row){m.position.set(x,0,off);off-=c.W+0.7}else m.position.x=x;
+      world.add(m)});
+    if(row&&cs.length){const bb=new T.Box3().setFromObject(world),ctr=bb.getCenter(new T.Vector3());world.children.forEach(m=>{if(st.view==='side')m.position.x-=ctr.x;else m.position.z-=ctr.z})}
+    if(st.person&&cs.length){const bb=new T.Box3().setFromObject(world),p=person();p.position.set(bb.min.x-0.7,0,st.view==='side'?0:bb.max.z-0.4);world.add(p)}
+    if(st.garage&&cs.length){const bb=new T.Box3();world.children.forEach(o=>{if(o.type==='Group'&&o.children.length>6)bb.expandByObject(o)});
+      const gL=num('#gL'),gW=num('#gW'),dW=num('#dW'),dH=num('#dH'),gH=Math.max(dH+0.25,2.3),cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
+      const lm=new T.LineBasicMaterial({color:isDark()?0xf3e9e4:0x1a1817});
+      const box=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(gL,gH,gW)),lm);box.position.set(cx,gH/2,cz);world.add(box);
+      const door=new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(dW,dH)),new T.LineBasicMaterial({color:isDark()?0xe0507f:0x990f3d}));door.rotation.y=Math.PI/2;door.position.set(cx+gL/2,dH/2,cz);world.add(door)}
+    grids.children.forEach(g=>g.visible=st.view==='free'||st.view==='top'?g.name==='xz':st.view==='side'?g.name==='xy':g.name==='yz');
+    if(st.view==='side'){const bb=new T.Box3().setFromObject(world);grids.getObjectByName('xy').position.z=(bb.isEmpty()?0:bb.min.z)-0.5}
+    if(st.view==='front'||st.view==='rear'){const bb=new T.Box3().setFromObject(world);grids.getObjectByName('yz').position.x=bb.isEmpty()?0:(st.view==='front'?bb.max.x+0.5:bb.min.x-0.5)}
+  }
+  let cam=ortho;
+  function frame(){
+    const W=stage.clientWidth,H=stage.clientHeight;if(!W||!H)return;ren.setSize(W,H,false);
+    const bb=new T.Box3().setFromObject(world);if(bb.isEmpty())bb.set(new T.Vector3(-2,0,-1),new T.Vector3(2,1.5,1));
+    const c=bb.getCenter(new T.Vector3()),sz=bb.getSize(new T.Vector3()),a=W/H;
+    if(st.view==='free'){cam=persp;persp.aspect=a;persp.updateProjectionMatrix();const d=Math.max(sz.x,sz.z,3)*1.5/Math.min(1,a*0.9);
+      persp.position.set(c.x-d*0.55,c.y+d*0.32,c.z+d*0.8);if(ctl){ctl.target.copy(c);ctl.update()}else persp.lookAt(c);return}
+    cam=ortho;let w,h;
+    if(st.view==='side'){w=sz.x;h=sz.y;ortho.position.set(c.x,c.y,c.z+30);ortho.up.set(0,1,0)}
+    else if(st.view==='top'){w=sz.x;h=sz.z;ortho.position.set(c.x,c.y+30,c.z);ortho.up.set(0,0,-1)}
+    else{w=sz.z;h=sz.y;ortho.position.set(c.x+(st.view==='rear'?30:-30),c.y,c.z);ortho.up.set(0,1,0)}
+    w=w*1.12+0.4;h=h*1.12+0.4;if(w/h>a)h=w/a;else w=h*a;
+    Object.assign(ortho,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});ortho.updateProjectionMatrix();ortho.lookAt(c)}
+  makeGrids();
+  const ro=new ResizeObserver(()=>frame());ro.observe(stage);
+  ren.setAnimationLoop(()=>{if(cam===persp&&ctl)ctl.update();ren.render(scene,cam)});
+  three={rebuild,frame,theme(){makeGrids();rebuild();frame()}};
+}
+
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id&&t.id.startsWith('on-')){st.on[t.id.slice(3)]=t.checked;renderAll()}
+  else if(t.id==='layout'||t.id==='align'){st[t.id]=t.value;renderAll()}
+  else if(t.id==='look'){st.ghost=t.value==='ghost';renderAll()}
+  else if(['logo','person','garage'].includes(t.id)){st[t.id]=t.checked;renderAll()}});
+document.addEventListener('input',e=>{const id=e.target.id;if(['gL','gW','dW','dH'].includes(id)){renderGarage();if(three&&st.garage)three.frame()}if(['km','ev','pb','on','kwh'].includes(id))renderCost();if(id==='bud')renderPrice()});
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.view=b.dataset.v;renderAll()}});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.tab=b.dataset.t;renderTable();save()}});
+const onTheme=()=>{setVars();if(three)three.theme()};
+new MutationObserver(onTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',onTheme);
+try{initThree()}catch(err){$('#msg')&&($('#msg').textContent='Nie udało się uruchomić 3D: '+err.message)}
+renderAll();
+}
+</script>
+</body>
+</html>
