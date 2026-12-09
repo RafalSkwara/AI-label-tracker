@@ -100,6 +100,8 @@ td.tx{text-align:left}
       <label class="tog"><input type="checkbox" id="logo" checked> Logo producenta</label>
       <label class="tog"><input type="checkbox" id="person" checked> Człowiek 180 cm</label>
       <label class="tog"><input type="checkbox" id="garage"> Garaż (wymiary niżej)</label>
+      <label class="f" for="bg">Tło</label><select id="bg"><option value="park">Parking (miejsca 2,5 × 5 m)</option><option value="grid">Siatka 0,5 m</option></select>
+      <label class="f" for="lightm">Oświetlenie</label><select id="lightm"><option value="day">Dzienne</option><option value="warm">Sztuczne ciepłe</option><option value="cool">Sztuczne zimne</option></select>
     </div>
   </aside>
 </div></section>
@@ -193,19 +195,14 @@ const TABLES={
 };
 const $=s=>document.querySelector(s);
 const store=(()=>{try{return JSON.parse(localStorage.getItem('cmp3d')||'{}')}catch(e){return{}}})();
-const st=Object.assign({on:{c5:true,sp:true,tu:true,ds:false},view:'side',layout:'over',align:'front',ghost:false,real:true,logo:true,person:true,garage:false,tab:'dim',paint:{}},store);
+const st=Object.assign({on:{c5:true,sp:true,tu:true,ds:false},view:'side',layout:'over',align:'front',ghost:false,real:true,logo:true,person:true,garage:false,tab:'dim',paint:{},bg:'park',light:'day'},store);
 const save=()=>{try{localStorage.setItem('cmp3d',JSON.stringify(st))}catch(e){}};
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 const col=c=>c.col[isDark()?1:0];
 /* factory paints per car (single tone); hex values are approximations for the 3D view */
 const PAINTS={
-  c5:[['Biały','#f1f1ef'],['Czarny','#121315'],['Gris Aluminium','#b4b7ba'],['Gris Fulminator','#55585c'],['Gris Haria','#8e8a83'],['Gris Shark','#4a4e53'],['Mativoire','#b7a58a'],['Bleu Bourrasque','#3a5470'],['Rouge Erythrée','#6d1620']],
-  sp:[['Biały','#f2f2ef'],['Czarny','#111214'],
-    ['Dark Gun Metal','#3e4247',0,'Szare i srebrne'],['Steel Grey','#6c7075',0,'Szare i srebrne'],['Lunar Silver','#b9bdc1',0,'Szare i srebrne'],['Sparkling Silver','#c4c7ca',0,'Szare i srebrne'],
-    ['Infra Red','#b3131c',0,'Czerwone'],['Runway Red','#9d1b22',0,'Czerwone'],['Signal Red','#c3161d',0,'Czerwone'],
-    ['Blue Flame','#1f4fa6',0,'Niebieskie'],
-    ['Alchemy Green','#3f5b4c',0,'Zielone'],['Experience Green','#4e5c4b',0,'Zielone'],
-    ['Bronze Metal','#6e5a45',0,'Brązowe i złote'],['Sand Track','#b3a383',0,'Brązowe i złote']],
+  c5:[['Biały','#f1f1ef'],['Czarny','#121315'],['Gris Aluminium','#b4b7ba'],['Gris Fulminator','#55585c'],['Gris Haria','#8e8a83'],['Gris Shark','#4a4e53'],['Mativoire','#a59a8a'],['Bleu Bourrasque','#2b404d'],['Bleu Abysse','#002031'],['Rouge Érythrée','#6e1017']],
+  sp:[['Casa White','#f6f8f3'],['Black Pearl','#100f0d'],['Lunar Silver','#828993'],['Penta Metal','#4c5155'],['Magma Red','#7c3035'],['Blue Flame','#165587'],['Experience Green','#88987c']],
   tu:[['Biały','#f0f0ed'],['Czarny','#0f1012'],['Moonlake Blue Metallic','#3d5a73'],['Moonlake Blue Matt','#3d5a73',1],['Rich Walnut Metallic','#4d3b31'],['Rich Walnut Matt','#4d3b31',1],['Ignite Red','#a3141c'],['Shimmering Silver Metallic','#a9adb1'],['Shadow Gray','#6d7175'],['Ecotronic Gray Pearl','#8a8d8f']],
   ds:[['Biały','#f0efeb'],['Czarny','#111214'],['Gris Platinium','#a0a4a7'],['Gris Artense','#6b6e71'],['Bleu Encre','#1f2b3e'],['Or Byzantin','#8a6f4e']]};
 const paintOf=c=>{const i=st.paint&&st.paint[c.id];return i>=0&&PAINTS[c.id]?PAINTS[c.id][i]:null};
@@ -220,7 +217,7 @@ const paintUI=()=>CARS.forEach(c=>{const s=$('#paint-'+c.id);if(!s)return;const 
 const VIEWS=[['free','3D'],['side','Bok'],['front','Przód'],['rear','Tył'],['top','Góra'],['none','Tylko tabele']];
 $('#views').innerHTML=VIEWS.map(v=>`<button type="button" data-v="${v[0]}">${v[1]}</button>`).join('');
 $('#tabs').innerHTML=Object.entries(TABLES).map(([k,t])=>`<button type="button" data-t="${k}">${t.t}</button>`).join('');
-$('#layout').value=st.layout;$('#align').value=st.align;$('#look').value=st.ghost?'ghost':'solid';$('#model').value=st.real?'real':'box';$('#logo').checked=st.logo;$('#person').checked=st.person;$('#garage').checked=st.garage;
+$('#layout').value=st.layout;$('#align').value=st.align;$('#look').value=st.ghost?'ghost':'solid';$('#model').value=st.real?'real':'box';$('#logo').checked=st.logo;$('#person').checked=st.person;$('#garage').checked=st.garage;$('#bg').value=st.bg;$('#lightm').value=st.light;
 
 function renderTable(){
   const t=TABLES[st.tab],cs=vis(),idx=cs.map(c=>CARS.indexOf(c));
@@ -268,7 +265,9 @@ function initThree(){
   const T=THREE,stage=$('#stage');$('#msg').remove();
   const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));stage.prepend(ren.domElement);
   const scene=new T.Scene();
-  scene.add(new T.HemisphereLight(0xffffff,0x777777,0.85));const dl=new T.DirectionalLight(0xffffff,0.75);dl.position.set(-4,8,6);scene.add(dl);
+  const hl=new T.HemisphereLight(0xffffff,0x777777,0.85);scene.add(hl);const dl=new T.DirectionalLight(0xffffff,0.75);dl.position.set(-4,8,6);scene.add(dl);
+  const LIGHTS={day:{sky:0xe8f0ff,gnd:0x6f6a62,h:0.85,dir:0xfff3e0,d:0.95,p:[-4,9,6],bg:0xc9d6e2},warm:{sky:0xffd9b0,gnd:0x2a2420,h:0.45,dir:0xffcf9a,d:0.95,p:[1,7,2],bg:0x15100b},cool:{sky:0xcfe6ff,gnd:0x262c33,h:0.55,dir:0xe2efff,d:1.0,p:[1,7,2],bg:0x0d1218}};
+  const park=new T.Group();scene.add(park);
   const persp=new T.PerspectiveCamera(35,1,0.1,200),ortho=new T.OrthographicCamera(-5,5,3,-3,0.1,200);
   const ctl=T.OrbitControls?new T.OrbitControls(persp,ren.domElement):null;if(ctl){ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2-0.02}
   let world=new T.Group();scene.add(world);const grids=new T.Group();scene.add(grids);
@@ -276,7 +275,16 @@ function initThree(){
     const g=new T.GridHelper(24,48,c1,c1);g.name='xz';grids.add(g);
     const v=new T.GridHelper(24,48,c1,c1);v.rotation.x=Math.PI/2;v.position.set(0,0,-3.5);v.name='xy';grids.add(v);
     const f=new T.GridHelper(24,48,c1,c1);f.rotation.z=Math.PI/2;f.name='yz';grids.add(f);
-    scene.background=new T.Color(emb?0x151b24:d?0x261c18:0xfff4f0)}
+    const Lg=LIGHTS[st.light]||LIGHTS.day;hl.color.setHex(Lg.sky);hl.groundColor.setHex(Lg.gnd);hl.intensity=Lg.h;dl.color.setHex(Lg.dir);dl.intensity=Lg.d;dl.position.set(...Lg.p);
+    scene.background=new T.Color(st.bg==='park'?Lg.bg:emb?0x151b24:d?0x261c18:0xfff4f0)}
+  /* parking: asphalt and white stall lines (2.5 m x 5 m); cars sit with the front bumper 0.25 m behind the front line */
+  const STALL_W=2.5,STALL_L=5.0,FRONT=-0.25;
+  function makePark(centers,fx){park.position.x=fx;park.clear();if(st.bg!=='park')return;
+    const asp=new T.Mesh(new T.PlaneGeometry(400,400),new T.MeshStandardMaterial({color:0x3b3d40,roughness:0.95,metalness:0}));asp.rotation.x=-Math.PI/2;asp.position.set(2.5,-0.002,0);asp.userData.keep=1;park.add(asp);
+    const lm=new T.MeshStandardMaterial({color:0xf2f2ee,roughness:0.6,emissive:0x222222}),line=(x0,x1,z0,z1)=>{const g=new T.Mesh(new T.BoxGeometry(Math.max(0.12,x1-x0),0.006,Math.max(0.12,z1-z0)),lm);g.position.set((x0+x1)/2,0.003,(z0+z1)/2);park.add(g)};
+    const zs=centers.length?centers:[0],lo=Math.min(...zs)-STALL_W*2,hi=Math.max(...zs)+STALL_W*2,n=Math.round((hi-lo)/STALL_W);
+    for(let i=0;i<=n;i++){const z=lo-STALL_W/2+i*STALL_W+STALL_W/2;line(FRONT,FRONT+STALL_L,z-0.06,z+0.06)}
+    line(FRONT-0.06,FRONT+0.06,lo,hi);line(FRONT+STALL_L-0.06,FRONT+STALL_L+0.06,lo,hi)}
   const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},lerp=(a,b,t)=>a+(b-a)*t;
   const LOGO={c5:{f:0.24,fy:-0.15,r:0.2,ry:-0.12},sp:{f:0.36,fy:-0.08,r:0.32,ry:-0.12},tu:{f:0.28,fy:0.0,r:0.22,ry:0},ds:{f:0.24,fy:-0.12,r:0.2,ry:-0.09}};
   const logoCache={};
@@ -412,7 +420,7 @@ function initThree(){
       const paint=[];o.traverse(m=>{if(m.isMesh){m.userData.keep=1;m.frustumCulled=true;if(M.paint.test(m.material.name)&&!paint.includes(m.material))paint.push(m.material)}});
       tpl[c.id]={g:w,paint,h:bb.max.y-bb.min.y};delete loading[c.id];if(three){rebuild();frame()}},undefined,
       e=>{delete loading[c.id];tpl[c.id]=null;loadErr='Nie udało się wczytać modelu: '+c.name;hint()})}
-  function hint(){const n=Object.keys(loading).length;$('#hint').textContent=n?'Wczytywanie modeli 3D…':loadErr||(st.view==='free'?'Przeciągnij, aby obracać · kółko: zoom':'Rzut prostokątny · kratka = 0,5 m')}
+  function hint(){const n=Object.keys(loading).length;$('#hint').textContent=n?'Wczytywanie modeli 3D…':loadErr||(st.view==='free'?'Przeciągnij, aby obracać · kółko: zoom':st.bg==='park'?'Rzut prostokątny · miejsce parkingowe 2,5 × 5 m':'Rzut prostokątny · kratka = 0,5 m')}
   function realCar(c,ghost){const t=tpl[c.id],color=new T.Color(col(c)),pc=new T.Color(paintHex(c));
     const lum=pc.r*0.3+pc.g*0.59+pc.b*0.11;t.paint.forEach(m=>{if(m.userData.m0===undefined){m.userData.m0=m.metalness;m.userData.r0=m.roughness}m.color.copy(pc);const mt=(paintOf(c)||[])[2];m.metalness=mt?0:lum>0.6?0.05:Math.max(m.userData.m0,0.35);m.roughness=mt?0.85:lum>0.6?0.35:Math.min(m.userData.r0,0.45)});
     const g=t.g.clone(true);
@@ -425,16 +433,19 @@ function initThree(){
     cs.forEach(c=>{const useReal=st.real&&MODELS[c.id]&&tpl[c.id];if(st.real&&MODELS[c.id]&&tpl[c.id]===undefined)loadModel(c);
       const m=useReal?realCar(c,st.ghost):car(c,st.ghost);m.userData.car=1;let x=0;
       if(!row||st.view==='side'){x={front:0,rear:-c.L,mid:-c.L/2,fa:-c.fo,ra:-(c.fo+c.wb)}[row?'front':st.align];}
-      if(row&&st.view==='side'){m.position.x=off;off+=c.L+0.8}else if(row){m.position.set(x,0,off);off-=c.W+0.7}else m.position.x=x;
+      const pk=st.bg==='park'&&row&&st.view!=='side';if(pk){m.position.set(0,0,-off);off+=STALL_W}else if(row&&st.view==='side'){m.position.x=off;off+=c.L+0.8}else if(row){m.position.set(x,0,off);off-=c.W+0.7}else m.position.x=x;
       world.add(m)});
-    if(row&&cs.length){const bb=new T.Box3().setFromObject(world),ctr=bb.getCenter(new T.Vector3());world.children.forEach(m=>{if(st.view==='side')m.position.x-=ctr.x;else m.position.z-=ctr.z})}
+    const pkRow=st.bg==='park'&&row&&st.view!=='side';
+    if(pkRow){const sh=(cs.length-1)*STALL_W/2;world.children.forEach(m=>m.position.z-=sh)}
+    else if(row&&cs.length){const bb=new T.Box3().setFromObject(world),ctr=bb.getCenter(new T.Vector3());world.children.forEach(m=>{if(st.view==='side')m.position.x-=ctr.x;else m.position.z-=ctr.z})}
+    {const bbP=new T.Box3().setFromObject(world);makePark(world.children.map(m=>m.position.z),bbP.isEmpty()?0:bbP.min.x)}
     if(st.person&&cs.length){const bb=new T.Box3().setFromObject(world),p=person();p.position.set(bb.min.x-0.7,0,st.view==='side'?0:bb.max.z-0.4);world.add(p)}
     if(st.garage&&cs.length){const bb=new T.Box3();world.children.forEach(o=>{if(o.userData.car)bb.expandByObject(o)});
       const gL=num('#gL'),gW=num('#gW'),dW=num('#dW'),dH=num('#dH'),gH=Math.max(dH+0.25,2.3),cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
       const lm=new T.LineBasicMaterial({color:isDark()?0xf3e9e4:0x1a1817});
       const box=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(gL,gH,gW)),lm);box.position.set(cx,gH/2,cz);world.add(box);
       const door=new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(dW,dH)),new T.LineBasicMaterial({color:isDark()?0xe0507f:0x990f3d}));door.rotation.y=Math.PI/2;door.position.set(cx+gL/2,dH/2,cz);world.add(door)}
-    grids.children.forEach(g=>g.visible=st.view==='free'||st.view==='top'?g.name==='xz':st.view==='side'?g.name==='xy':g.name==='yz');
+    grids.children.forEach(g=>g.visible=st.bg!=='park'&&(st.view==='free'||st.view==='top'?g.name==='xz':st.view==='side'?g.name==='xy':g.name==='yz'));
     if(st.view==='side'){const bb=new T.Box3().setFromObject(world);grids.getObjectByName('xy').position.z=(bb.isEmpty()?0:bb.min.z)-0.5}
     if(st.view==='front'||st.view==='rear'){const bb=new T.Box3().setFromObject(world);grids.getObjectByName('yz').position.x=bb.isEmpty()?0:(st.view==='front'?bb.max.x+0.5:bb.min.x-0.5)}
   }
@@ -462,6 +473,8 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='layout'||t.id==='align'){st[t.id]=t.value;renderAll()}
   else if(t.id==='look'){st.ghost=t.value==='ghost';renderAll()}
   else if(t.id==='model'){st.real=t.value==='real';renderAll()}
+  else if(t.id==='bg'){st.bg=t.value;renderAll();if(three)three.theme()}
+  else if(t.id==='lightm'){st.light=t.value;if(three)three.theme();save()}
   else if(t.id&&t.id.startsWith('paint-')){st.paint[t.id.slice(6)]=+t.value;renderAll()}
   else if(['logo','person','garage'].includes(t.id)){st[t.id]=t.checked;renderAll()}});
 document.addEventListener('input',e=>{const id=e.target.id;if(['gL','gW','dW','dH'].includes(id)){renderGarage();if(three&&st.garage)three.frame()}if(['km','ev','pb','on','kwh'].includes(id))renderCost();if(id==='bud')renderPrice()});
