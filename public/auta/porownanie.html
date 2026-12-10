@@ -19,6 +19,9 @@
 :root[data-theme=light]{color-scheme:light}
 :root.embed{--bg:#0d1117;--panel:#151b24;--ink:#e6edf3;--mute:#8b97a8;--rule:#263042;--teal:#58b4ff;--claret:#ff6b5e}
 :root.embed header.band{display:none}
+:root.embed .wrap{max-width:none}
+:root.embed .band{padding:12px max(12px,env(safe-area-inset-right))}
+@media(min-width:601px){:root.embed .stage{min-height:calc(100vh - 24px)}}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
