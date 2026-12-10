@@ -4,8 +4,8 @@ import { useState } from "react";
 import s from "./cars.module.css";
 
 const VIEWS = {
-  cmp: { src: "/auta/porownanie.html", title: "Porównanie aut", sub: "C5, Sportage, Tucson i DS 7 w jednej skali: rzuty, tabele, garaż i koszty" },
-  map: { src: "/auta/mapa.html", title: "Auto na mapie", sub: "Jedno auto na zdjęciu lotniczym, ze ścianami i ogrodzeniem w 3D" },
+  cmp: { src: "/auta/porownanie.html", title: "Porównanie aut" },
+  map: { src: "/auta/mapa.html", title: "Auto na mapie" },
 } as const;
 type View = keyof typeof VIEWS;
 
@@ -15,11 +15,8 @@ export default function CarsApp() {
   const v = VIEWS[view];
   return (
     <main className={s.page}>
-      <header className={s.head}>
-        <div>
-          <h1>{v.title}</h1>
-          <p className={s.sub}>{v.sub}</p>
-        </div>
+      <header className={s.bar}>
+        <h1>{v.title}</h1>
         <div className={s.tools}>
           <div className={s.tabs} role="group" aria-label="Widok">
             {(Object.keys(VIEWS) as View[]).map((k) => (
