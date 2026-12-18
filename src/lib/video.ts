@@ -11,6 +11,12 @@ export const BRANDS: Record<Brand, { label: string; short: string }> = {
   slowfall: { label: "Slowfall Scenes", short: "Slowfall" },
 };
 
+/** AI notice the pipeline appends to every song description (same text as DISCLOSURE in slowfall/jobcli.py) */
+export const DISCLOSURE: Record<"cmv" | "kolor", string> = {
+  cmv: "Music made with AI tools (Suno); lyrics, idea and edit by Contents May Vary.",
+  kolor: "Muzyka powstała z pomocą narzędzi AI (Suno); tekst, pomysł i montaż: Kolor Records.",
+};
+
 /** Kolor Records artists (fictional, names only appear in titles); free text is allowed too */
 export const KOLOR_ARTISTS = ["Lena & Tymon", "Mira Nowak", "Konrad Biel", "Tomi Sol"];
 
