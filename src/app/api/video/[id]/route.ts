@@ -1,6 +1,7 @@
 import { ownerDb, signLink } from "@/lib/server/auth";
 import { cancelRun, dispatch } from "@/lib/server/github";
 import { generateBackground } from "@/lib/server/background";
+import { aiMeta } from "@/lib/server/ytmeta";
 import { media, removePrefix } from "@/lib/server/media";
 import { ACTIVE, blocked, chorusSegment, type Meta, type Output, type VideoJob } from "@/lib/video";
 
@@ -21,7 +22,7 @@ function cleanMeta(m: Meta | undefined, current: Meta): Meta {
   };
 }
 
-/** POST { action: render | publish | cancel | archive | clean | link | remove-asset, ... } on the caller's own job */
+/** POST { action: render | publish | ai-meta | cancel | archive | clean | link | remove-asset, ... } on the caller's own job */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const c = await ownerDb(req);
   if (!c) return err("unauthorized", 401);
@@ -80,6 +81,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (active) return err("już trwa");
         await update({ params: { ...job.params, bg_prompt: prompt } });
         return Response.json(await generateBackground(c.db, { ...job, params: { ...job.params, bg_prompt: prompt } }, prompt));
+      }
+      case "ai-meta": {
+        // AI title/description/tags (lyrics, disclosure and ℗ added by code); saved so the publish form shows them
+        if (job.brand === "slowfall") return err("tylko dla piosenek");
+        try { return Response.json(await update({ meta: cleanMeta(await aiMeta(job), job.meta) })); } catch (e) { return err(`AI: ${(e as Error).message}`, 502); }
       }
       case "save-meta":
         return Response.json(await update({ meta: cleanMeta(body.meta, job.meta) }));

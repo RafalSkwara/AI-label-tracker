@@ -246,6 +246,14 @@ export default function JobSheet({ job, onChange, onRemoved, onOpen, onClose, fl
         {canPublish && (
           <section className={s.box}>
             <h2>Publikacja na YouTube</h2>
+            {cmv && (
+              <div className={s.row}>
+                <button className="btn" disabled={!!busy} onClick={async () => { const j = await act("Opis AI", "ai-meta"); if (j && "meta" in j) setMeta({ privacy: "scheduled", ...j.meta }); }}>
+                  {busy === "Opis AI" ? "Piszę…" : "Napisz tytuł, opis i tagi (AI)"}
+                </button>
+                <span className="sub">z tekstem piosenki, notką o AI i ℗; potem możesz poprawić</span>
+              </div>
+            )}
             <label className="field">Tytuł<input maxLength={100} value={meta.title ?? ""} onChange={(e) => setM({ title: e.target.value })} /></label>
             <label className="field">Opis<textarea rows={4} value={meta.description ?? ""} onChange={(e) => setM({ description: e.target.value })} /></label>
             <label className="field">Tagi (po przecinku)<input value={(meta.tags ?? []).join(", ")} onChange={(e) => setM({ tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) })} /></label>
