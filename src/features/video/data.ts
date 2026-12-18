@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { type Kind, type Meta, presetStyle, type Style, type VideoJob } from "@/lib/video";
+import { type Kind, type Meta, presetStyle, type SongBrand, songTitle, type Style, type VideoJob } from "@/lib/video";
 
 const CMV_PROJECT = "7cc9f08a-2cd8-4b77-b3ce-4dd47f7ce84d";
 
@@ -21,12 +21,21 @@ export async function loadJobs(): Promise<VideoJob[]> {
   return data as VideoJob[];
 }
 
-export async function createCmv(kind: Kind, song: string): Promise<VideoJob> {
-  const suffix = kind === "lyric" ? " (Lyric Video)" : kind === "music_video" ? " (Official Video)" : "";
+async function kolorProject(): Promise<string | null> {
+  const { data } = await supabase().from("projects").select("id").eq("slug", "kolor-records").maybeSingle();
+  return data?.id ?? null;
+}
+
+/** New song video job on CMV or Kolor Records; Kolor titles carry the artist ("Artist – Song") */
+export async function createSong(brand: SongBrand, kind: Kind, song: string, artist?: string): Promise<VideoJob> {
+  const cmv = brand === "cmv";
+  const who = cmv ? "Contents May Vary" : artist?.trim() || "Kolor Records";
+  const preset = kind === "short" ? (cmv ? "punk" : "karaoke") : "night";
+  const tags = cmv ? ["contents may vary", "pop punk", song.toLowerCase()] : [who.toLowerCase(), song.toLowerCase(), "kolor records", "polski pop", "polska muzyka"];
   const row = {
-    brand: "cmv", kind, project_id: CMV_PROJECT, title: song + (kind === "short" ? " · short" : ""),
-    params: { song, artist: "Contents May Vary", preset: kind === "short" ? "punk" : "night", style: presetStyle(kind === "short" ? "punk" : "night", kind), formats: kind === "lyric" ? ["16:9"] : undefined, show_lyrics: kind === "music_video" ? true : undefined, segment: null },
-    meta: { title: `Contents May Vary - ${song}${suffix}`, description: "", tags: ["contents may vary", "pop punk", song.toLowerCase()], privacy: "scheduled", cleanup: true },
+    brand, kind, project_id: cmv ? CMV_PROJECT : await kolorProject(), title: `${cmv ? "" : `${who} – `}${song}${kind === "short" ? " · short" : ""}`,
+    params: { song, artist: who, preset, style: presetStyle(preset, kind), formats: kind === "lyric" ? ["16:9"] : undefined, show_lyrics: kind === "music_video" ? true : undefined, segment: null },
+    meta: { title: songTitle(who, song, kind), description: "", tags, privacy: "scheduled", cleanup: true },
   };
   const { data, error } = await supabase().from("video_jobs").insert(row).select("*").single();
   if (error) throw new Error(error.message);

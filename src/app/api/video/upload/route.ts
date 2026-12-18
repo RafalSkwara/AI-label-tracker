@@ -23,7 +23,7 @@ export async function POST(req: Request) {
   if (!ROLES.includes(role) || !name || !TYPES[role].test(name)) return Response.json({ error: "zły typ pliku" }, { status: 400 });
   if (!size || size > MAX) return Response.json({ error: "plik większy niż 95 MB" }, { status: 413 });
   const { data: job } = await c.db.from("video_jobs").select("id,brand,assets").eq("id", id).is("archived_at", null).maybeSingle<Pick<VideoJob, "id" | "brand" | "assets">>();
-  if (!job || job.brand !== "cmv" || !req.body) return Response.json({ error: "not found" }, { status: 404 });
+  if (!job || job.brand === "slowfall" || !req.body) return Response.json({ error: "not found" }, { status: 404 });
   const b = media();
   if (!b) return Response.json({ error: "R2 unavailable" }, { status: 503 });
 

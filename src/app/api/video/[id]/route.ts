@@ -45,7 +45,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (missing.length) return err(`brakuje: ${missing.map((m) => m.label).join(", ")}`);
         // optional background prompt: make the image now if none was uploaded or generated yet
         const bgPrompt = job.params.bg_prompt?.trim();
-        if (job.brand === "cmv" && job.kind !== "music_video" && !job.params.ai && bgPrompt && !job.assets.some((a) => a.role === "background")) {
+        if (job.brand !== "slowfall" && job.kind !== "music_video" && !job.params.ai && bgPrompt && !job.assets.some((a) => a.role === "background")) {
           try { await generateBackground(c.db, job, bgPrompt); } catch (e) { return err(`tło: ${(e as Error).message}`, 502); }
         }
         const prev = { status: job.status, stage: job.stage };
@@ -76,7 +76,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
       case "background": {
         const prompt = (body.prompt ?? job.params.bg_prompt ?? "").trim();
-        if (job.brand !== "cmv" || !prompt) return err("brak promptu tła");
+        if (job.brand === "slowfall" || !prompt) return err("brak promptu tła");
         if (active) return err("już trwa");
         await update({ params: { ...job.params, bg_prompt: prompt } });
         return Response.json(await generateBackground(c.db, { ...job, params: { ...job.params, bg_prompt: prompt } }, prompt));
@@ -106,19 +106,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       case "archive": {
         if (active && job.run_id) await cancelRun(job.run_id).catch(() => {});
         const b = media();
-        // CMV files are this job's alone; Slowfall scene assets stay (the scene folder belongs to the pipeline)
-        if (b && job.brand === "cmv") await removePrefix(b, `jobs/${id}/`);
+        // song jobs' files are theirs alone; Slowfall scene assets stay (the scene folder belongs to the pipeline)
+        if (b && job.brand !== "slowfall") await removePrefix(b, `jobs/${id}/`);
         await update({ archived_at: new Date().toISOString(), status: active ? "cancelled" : job.status });
         return Response.json({ ok: true });
       }
       case "short": {
         // a 9:16 short from this song: same files, text and look; the alignment is reused, so no second ASR pass
-        if (job.brand !== "cmv" || job.kind === "short") return err("tylko z lyric video lub teledysku");
+        if (job.brand === "slowfall" || job.kind === "short") return err("tylko z lyric video lub teledysku");
         const b = media();
         if (!b) return err("R2 unavailable", 503);
         const p = job.params;
         const { data: short, error } = await c.db.from("video_jobs").insert({
-          brand: "cmv", kind: "short", project_id: (job as VideoJob & { project_id?: string }).project_id, title: `${p.song ?? job.title} · short`,
+          brand: job.brand, kind: "short", project_id: (job as VideoJob & { project_id?: string }).project_id, title: `${p.song ?? job.title} · short`,
           params: { song: p.song, artist: p.artist, lyrics: p.lyrics, preset: p.preset, instructions: p.instructions, style: p.style, segment: null, ai: p.ai, concept: p.concept },
           meta: { ...job.meta, title: `${job.meta.title ?? p.song} #shorts`.slice(0, 100), publish_at: undefined },
         }).select("*").single<VideoJob>();

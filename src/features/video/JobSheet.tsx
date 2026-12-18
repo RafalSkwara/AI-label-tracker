@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ACTIVE, type Asset, blocked, checksOf, cleanStyle, FONTS, gb, KIND_LABEL, LAYOUTS, type Meta, mmss, type Params, parseMmss,
-  presetStyle, PRESETS, type Privacy, STATUS, type Style, type VideoJob,
+  isSong, KOLOR_ARTISTS, presetStyle, PRESETS, type Privacy, songTitle, STATUS, type Style, type VideoJob,
 } from "@/lib/video";
 import { action, applyInstructions, download, saveJob, shortFrom, shortsFor, upload } from "./data";
 import s from "./video.module.css";
@@ -28,7 +28,7 @@ const YT_LABEL: Record<string, string> = { private: "prywatne", scheduled: "zapl
 
 /** One video job: inputs and look (CMV), readiness (Slowfall), run status, files, publishing */
 export default function JobSheet({ job, onChange, onRemoved, onOpen, onClose, flash }: Props) {
-  const cmv = job.brand === "cmv";
+  const cmv = isSong(job.brand); // song channels (CMV, Kolor) share the whole form
   const active = ACTIVE.includes(job.status);
   const [title, setTitle] = useState(job.title);
   const [params, setParams] = useState<Params>(job.params);
@@ -133,7 +133,15 @@ export default function JobSheet({ job, onChange, onRemoved, onOpen, onClose, fl
             <h2>Tekst</h2>
             <div className={s.two}>
               <label className="field">Tytuł piosenki<input value={params.song ?? ""} onChange={(e) => setP({ song: e.target.value })} /></label>
-              <label className="field">Wykonawca<input value={params.artist ?? ""} onChange={(e) => setP({ artist: e.target.value })} /></label>
+              <label className="field">Wykonawca
+                <input list={job.brand === "kolor" ? "kolor-artists-edit" : undefined} value={params.artist ?? ""} onChange={(e) => {
+                  const artist = e.target.value;
+                  // Kolor: keep the YouTube title "Artist – Song" in step while it still has the generated form
+                  if (job.brand === "kolor" && params.song && meta.title === songTitle(params.artist ?? "", params.song, job.kind)) setM({ title: songTitle(artist, params.song, job.kind) });
+                  setP({ artist });
+                }} />
+                {job.brand === "kolor" && <datalist id="kolor-artists-edit">{KOLOR_ARTISTS.map((a) => <option key={a} value={a} />)}</datalist>}
+              </label>
             </div>
             <label className="field">Tekst z sekcjami ([Verse 1], [Chorus]…)
               <textarea rows={6} value={params.lyrics ?? ""} onChange={(e) => setP({ lyrics: e.target.value, realign: true })} placeholder={"[Verse 1]\nPierwsza linijka\n…\n[Chorus]\n…"} />
