@@ -1,6 +1,24 @@
 /** Video jobs ("Wideo"): shared by the page and the API routes. The pipeline (Slowfall-pipeline, job.yml) does the work. */
 
-export type Brand = "cmv" | "slowfall";
+export type Brand = "cmv" | "kolor" | "slowfall";
+/** Song channels: videos made from a song in the app (Slowfall rows come from the pipeline) */
+export type SongBrand = Exclude<Brand, "slowfall">;
+export const isSong = (b: Brand): b is SongBrand => b !== "slowfall";
+
+export const BRANDS: Record<Brand, { label: string; short: string }> = {
+  cmv: { label: "Contents May Vary", short: "CMV" },
+  kolor: { label: "Kolor Records", short: "Kolor" },
+  slowfall: { label: "Slowfall Scenes", short: "Slowfall" },
+};
+
+/** Kolor Records artists (fictional, names only appear in titles); free text is allowed too */
+export const KOLOR_ARTISTS = ["Lena & Tymon", "Mira Nowak", "Konrad Biel", "Tomi Sol"];
+
+/** YouTube title for a song video: "Artist – Song (Lyric Video)"; the short is "Artist – Song" */
+export function songTitle(artist: string, song: string, kind: Kind): string {
+  const suffix = kind === "lyric" ? " (Lyric Video)" : kind === "music_video" ? " (Official Video)" : "";
+  return `${artist.trim()} – ${song.trim()}${suffix}`.slice(0, 100);
+}
 export type Kind = "lyric" | "short" | "music_video" | "sf_long" | "sf_shorts";
 export type Status = "draft" | "queued" | "running" | "ready" | "uploading" | "private" | "scheduled" | "published" | "failed" | "cancelled";
 export type Check = { key: string; label: string; ok: boolean; hint?: string; required?: boolean };
@@ -82,7 +100,7 @@ export function presetStyle(name: string, kind: Kind): Style {
 }
 
 export const LAYOUTS: Record<Style["layout"], string> = { stack: "Trzy linie (środek)", karaoke: "Karaoke (dół, wypełnianie)", kinetic: "Kinetyczny (słowo po słowie)", minimal: "Minimalny (jedna linia)", rating: "Aplikacja z ocenami (gwiazdki)" };
-export const FONTS: Record<Style["font"], string> = { inter: "Inter", condensed: "Bebas (wąski)", serif: "Playfair (szeryf)", mono: "Mono", marker: "Marker (odręczny)" };
+export const FONTS: Record<Style["font"], string> = { inter: "Inter", condensed: "Bebas (wąski)", serif: "Playfair (szeryf)", mono: "Mono", marker: "Marker (odręczny, bez polskich znaków)" };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const num = (v: unknown, lo: number, hi: number, d: number) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
@@ -120,7 +138,7 @@ export function cmvChecks(j: VideoJob): Check[] {
   return c;
 }
 
-export const checksOf = (j: VideoJob) => (j.brand === "cmv" ? cmvChecks(j) : j.checks);
+export const checksOf = (j: VideoJob) => (isSong(j.brand) ? cmvChecks(j) : j.checks);
 export const blocked = (j: VideoJob) => checksOf(j).filter((c) => c.required !== false && !c.ok);
 
 type Timing = { duration: number; lines: { section: string | null; start: number; end: number }[] };
